@@ -3,7 +3,7 @@ import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from atsdata.providers.alpaca_stream import canonical_tick
+from atsdata.domain.ticks import canonical_tick
 from atsdata.realtime.aggregator import MinuteAggregator
 from atsdata.realtime.bus import EventBus
 from atsdata.realtime.reconciler import patch_disconnect

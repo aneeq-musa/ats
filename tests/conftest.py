@@ -44,6 +44,11 @@ class RecordedTransport:
                 for kind, rows in json.loads(file.read_text())["body"]["corporate_actions"].items():
                     combined.setdefault(kind, []).extend(rows)
             return {"corporate_actions": combined, "next_page_token": None}
+        if url.endswith("/trades") or url.endswith("/quotes"):
+            name = "alpaca_trades" if url.endswith("/trades") else "alpaca_quotes"
+            return json.loads(Path("tests/fixtures/" + name + ".json").read_text())["body"]
+        if provider == "tiingo":
+            return json.loads(Path("tests/fixtures/tiingo_daily.json").read_text())["body"]
         raise AssertionError("Unexpected recorded request")
 
 
@@ -52,7 +57,7 @@ def service(tmp_path):
     migrate()
     with connect() as c:
         c.execute(
-            "TRUNCATE instruments,instrument_identifier,data_coverage,bar_files,jobs,records,quarantine CASCADE"
+            "TRUNCATE instruments,instrument_identifier,data_coverage,bar_files,jobs,records,quarantine,live_subscriptions,live_quotes,tick_windows,consumer_usage,audit,dataset_fetches CASCADE"
         )
     resolver = Resolver(Instruments())
     registry = json.loads(Path("tests/fixtures/sec_tickers.json").read_text())["body"]
@@ -71,10 +76,11 @@ def service(tmp_path):
     resolver.apply_reference_events(
         yaml.safe_load(Path("config/reference_events.yaml").read_text())["events"]
     )
+    resolver.seed_private(json.loads(Path("config/private_registry.json").read_text())["entries"])
     config = yaml.safe_load(Path("config/providers.yaml").read_text())
     calendar = ExchangeCalendar()
     transport = RecordedTransport()
-    return DataService(
+    result = DataService(
         resolver,
         calendar,
         Ledger(),
@@ -87,3 +93,20 @@ def service(tmp_path):
         transport,
         singleflight=singleflight,
     )
+
+    result.halts = yaml.safe_load(Path("config/halts.yaml").read_text())["halts"]
+    from atsdata.domain.ticks import canonical_tick
+    from atsdata.providers.ticks import AlpacaTicks
+    from atsdata.stores.postgres.live import LiveState
+    from atsdata.stores.tick_cache import TickCache
+
+    result.dataset_config = yaml.safe_load(Path("config/datasets.yaml").read_text())
+    result.ticks = AlpacaTicks(transport)
+    result.tick_cache = TickCache(str(tmp_path))
+    result.live = LiveState()
+    result.quote_fetch = lambda i: canonical_tick(
+        json.loads(Path("tests/fixtures/alpaca_quote_latest.json").read_text())["body"]["quote"],
+        "quotes",
+        i["instrument_id"],
+    )
+    return result

@@ -1,0 +1,18 @@
+{
+  "accessionNumber": "0001193125-23-115523",
+  "filingDate": "2023-04-25",
+  "reportDate": "2023-04-24",
+  "acceptanceDateTime": "2023-04-25T21:16:59.000Z",
+  "act": "34",
+  "form": "8-K",
+  "fileNumber": "000-20214",
+  "filmNumber": "23845858",
+  "items": "3.01,7.01,8.01,9.01",
+  "core_type": "XBRL",
+  "size": 155990,
+  "isXBRL": 1,
+  "isInlineXBRL": 1,
+  "isXBRLNumeric": null,
+  "primaryDocument": "d89202d8k.htm",
+  "primaryDocDescription": "8-K"
+}

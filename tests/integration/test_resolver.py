@@ -35,3 +35,15 @@ def test_reference_exit_criteria():
         datetime.now(UTC),
     )
     assert r.resolve("QQQ")["instrument"]["instrument_type"] == "ETF"
+
+
+def test_ticker_reuse_does_not_overwrite_old_issuer(service):
+    first = service.resolve_instrument("AAPL")["data"]["instrument"]["instrument_id"]
+    service.resolver.seed_sec(
+        {"data": [[999999999, "Synthetic reused ticker issuer", "AAPL", "Nasdaq"]]},
+        datetime.now(UTC),
+    )
+    result = service.resolve_instrument("AAPL")["data"]
+    assert result["status"] == "ambiguous"
+    assert len(result["candidates"]) == 2
+    assert first in {r["instrument_id"] for r in result["candidates"]}

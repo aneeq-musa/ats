@@ -7,10 +7,17 @@ from typing import Any
 
 from atsdata.domain.calculations import adjust, aggregate, subtract
 from atsdata.domain.models import CoverageKey, HistoryNotAvailable, TimeRange
+from atsdata.planner.holes import minute_holes
 from atsdata.planner.windows import canonical_timeframe, monthly_chunks, parse_time, trading_windows
 
 
 class DataService:
+    live: Any
+    ticks: Any
+    tick_cache: Any
+    dataset_config: dict
+    halts: list = []
+
     def __init__(
         self,
         resolver,
@@ -40,14 +47,10 @@ class DataService:
         self.singleflight = singleflight
 
     def instrument(self, query, as_of=None):
-        result = self.resolver.resolve(
-            query, as_of.date() if isinstance(as_of, datetime) else as_of
-        )
+        result = self.resolver.resolve(query, as_of)
         if result["status"] == "not_found" and self.enrich:
             self.enrich(query)
-            result = self.resolver.resolve(
-                query, as_of.date() if isinstance(as_of, datetime) else as_of
-            )
+            result = self.resolver.resolve(query, as_of)
         if result["status"] != "resolved":
             return None, result
         return result["instrument"], result
@@ -67,7 +70,17 @@ class DataService:
         provenance = provenance or []
         calls = sum(p.get("served_from") == "VENDOR_NOW" for p in provenance)
         token = hashlib.sha256(
-            json.dumps([data, provenance], sort_keys=True, default=str).encode()
+            json.dumps(
+                [
+                    data,
+                    [
+                        {k: v for k, v in source.items() if k not in ("served_from", "is_fallback")}
+                        for source in provenance
+                    ],
+                ],
+                sort_keys=True,
+                default=str,
+            ).encode()
         ).hexdigest()[:24]
         return {
             "data": data,
@@ -98,13 +111,14 @@ class DataService:
         fetched_at=None,
         served_from="STORE",
         quality="SINGLE_SOURCE",
+        source_kind="HISTORICAL",
         **extra,
     ):
         return dict(
             provider=provider,
             dataset=dataset,
             feed=feed,
-            source_kind="HISTORICAL",
+            source_kind=source_kind,
             fetched_at=fetched_at,
             served_from=served_from,
             quality_grade=quality,
@@ -112,6 +126,8 @@ class DataService:
         )
 
     def resolve_instrument(self, query, as_of=None, limit=20):
+        started = datetime.now(UTC)
+        calls_before = self.transport.calls if self.transport else 0
         _, result = self.instrument(
             query, parse_time(as_of, "UTC") if isinstance(as_of, str) else as_of
         )
@@ -120,6 +136,15 @@ class DataService:
             self.provenance(i["source"], "reference", fetched_at=i["fetched_at"])
             for i in candidates
         ]
+        for candidate in candidates:
+            p.extend(
+                self.provenance(r["provider"], "reference", fetched_at=r["fetched_at"])
+                for r in candidate.get("reference_provenance", [])
+            )
+        if self.transport and self.transport.calls > calls_before:
+            for source in p:
+                if source["fetched_at"] and parse_time(source["fetched_at"], "UTC") >= started:
+                    source["served_from"] = "VENDOR_NOW"
         return self.envelope(
             result,
             result.get("instrument"),
@@ -139,6 +164,12 @@ class DataService:
             date(2016, 1, 4),
             date.fromisoformat(i["listing_date"]) if i.get("listing_date") else date(2016, 1, 4),
         )
+        closed = [
+            s
+            for s in self.calendar.sessions((now - timedelta(days=14)).date(), now.date())
+            if s.end <= now
+        ]
+        daily_end = closed[-1].end.isoformat() if closed else now.date().isoformat()
         jobs = []
         for kind, priority in [("actions", 1), ("daily", 1)]:
             jobs.append(
@@ -149,7 +180,7 @@ class DataService:
                     {
                         "instrument": i["instrument_id"],
                         "start": start.isoformat(),
-                        "end": now.date().isoformat(),
+                        "end": daily_end,
                     },
                 )
             )
@@ -188,21 +219,82 @@ class DataService:
             # Recheck under shared single-flight lock after another caller might have filled it.
             if not self.ledger.missing(key, window.start, window.end):
                 return
+            recent_partial = [
+                r
+                for r in self.ledger.summary(i["instrument_id"])
+                if r["status"] == "PARTIAL"
+                and r["feed"] == key.feed
+                and r["timeframe"] == key.timeframe
+                and r["start"] < window.end
+                and r["end"] > window.start
+                and (datetime.now(UTC) - r["fetched_at"]).total_seconds() < 86400
+            ]
+            if recent_partial:
+                return
             provider = self.bars.for_feed(key.feed) if hasattr(self.bars, "for_feed") else self.bars
             rows = provider.fetch_bars(
                 i["ticker"], i["instrument_id"], key.timeframe, window.start, window.end
             )
+            if key.timeframe == "1m" and minute_holes(self.calendar, window, rows):
+                repeated = provider.fetch_bars(
+                    i["ticker"], i["instrument_id"], key.timeframe, window.start, window.end
+                )
+                rows = list({r.ts: r for r in [*rows, *repeated]}.values())
             for row in rows:
                 if i.get("regular_way_date") and row.session_date < date.fromisoformat(
                     i["regular_way_date"]
                 ):
                     row.flags.append("WHEN_ISSUED")
-            volatile = (
-                datetime.now(UTC) + timedelta(minutes=30)
-                if window.end > datetime.now(UTC) - timedelta(days=2)
-                else None
-            )
-            self.store.write(key, window, rows, provider.id, volatile_until=volatile)
+            now = datetime.now(UTC)
+            recent = [
+                s
+                for s in self.calendar.sessions((now - timedelta(days=14)).date(), now.date())
+                if s.end <= now
+            ]
+            cut = recent[-1].start if recent else now
+            volatile = now + timedelta(minutes=30) if window.end > cut else None
+            if volatile and window.start < cut < window.end:
+                self.store.write(
+                    key,
+                    TimeRange(start=window.start, end=cut),
+                    [r for r in rows if r.ts < cut],
+                    provider.id,
+                )
+                self.store.write(
+                    key,
+                    TimeRange(start=cut, end=window.end),
+                    [r for r in rows if r.ts >= cut],
+                    provider.id,
+                    volatile_until=volatile,
+                )
+            else:
+                self.store.write(
+                    key,
+                    window,
+                    rows,
+                    provider.id,
+                    volatile_until=volatile,
+                    status="COMPLETE" if rows else "PARTIAL",
+                    empty_reason=None if rows else "UNEXPLAINED",
+                )
+            if key.timeframe == "1m":
+                for hole in minute_holes(self.calendar, window, rows):
+                    verified = any(
+                        parse_time(h["start"], "UTC") <= hole.start
+                        and parse_time(h["end"], "UTC") >= hole.end
+                        for h in self.halts
+                    )
+                    self.store.write(
+                        key,
+                        hole,
+                        [],
+                        provider.id,
+                        empty_reason="HALT" if verified else "UNEXPLAINED",
+                        status="COMPLETE" if verified else "PARTIAL",
+                        volatile_until=datetime.now(UTC) + timedelta(days=30),
+                    )
+            if getattr(provider, "is_fallback", False):
+                self.ledger.annotate(key, window, "FALLBACK")
 
         if self.singleflight:
             with self.singleflight("|".join(map(str, [key.model_dump(), window.model_dump()]))):
@@ -226,7 +318,7 @@ class DataService:
         fill=None,
         **kwargs,
     ):
-        i, result = self.instrument(instrument)
+        i, result = self.instrument(instrument, parse_time(as_of, timezone) if as_of else None)
         if not i:
             return self.envelope(result, status="UNAVAILABLE")
         a, b = parse_time(start, timezone), parse_time(end, timezone)
@@ -236,12 +328,22 @@ class DataService:
             raise ValueError("forward filling is not implemented; no rows have been filled")
         tf = canonical_timeframe(timeframe)
         key = CoverageKey(instrument_id=i["instrument_id"], dataset="bars", timeframe=tf, feed=feed)
+        effective_end = b
+        suspended = [
+            e["effective_from"]
+            for e in i.get("status_history", [])
+            if e["status"] in ("SUSPENDED", "DELISTED")
+        ]
+        if suspended:
+            effective_end = min(b, parse_time(min(suspended), i["timezone"]))
         windows = trading_windows(
             self.calendar,
             a,
-            b,
+            effective_end,
             tf,
-            date.fromisoformat(i["listing_date"]) if i.get("listing_date") else None,
+            date.fromisoformat(i["listing_date"])
+            if i.get("listing_date") and not include_when_issued
+            else None,
         )
 
         def missing_windows():
@@ -261,7 +363,11 @@ class DataService:
         warnings = []
         jobs = []
         calls_before = self.transport.calls if self.transport else 0
-        if feed not in ("SIP", "IEX") and feed != self.bars.feed and missing:
+        if missing and not (
+            self.bars.supports_feed(feed)
+            if hasattr(self.bars, "supports_feed")
+            else feed in ("SIP", "IEX") or feed == self.bars.feed
+        ):
             warnings.append(
                 {
                     "code": "FEED_UNAVAILABLE",
@@ -269,9 +375,52 @@ class DataService:
                 }
             )
         elif missing:
+            history = self.bars.limits().get("history_start")
+            eligible = (
+                [
+                    TimeRange(start=max(g.start, parse_time(history, timezone)), end=g.end)
+                    for g in missing
+                    if not history or g.end > parse_time(history, timezone)
+                ]
+                if history
+                else missing
+            )
+            if not eligible:
+                return self.envelope(
+                    [],
+                    i,
+                    status="UNAVAILABLE",
+                    warnings=[
+                        {
+                            "code": "HISTORY_NOT_AVAILABLE",
+                            "message": "Requested range precedes measured provider history",
+                        }
+                    ],
+                    missing=[g.model_dump(mode="json") for g in missing],
+                )
             # One bounded daily call; session-range intraday request bounded by month.
-            span = TimeRange(start=missing[0].start, end=missing[-1].end)
-            if max_wait_ms >= 30000 and (tf == "1d" or (span.end - span.start).days <= 31):
+            span = TimeRange(start=eligible[0].start, end=eligible[-1].end)
+            cooling = [
+                r
+                for r in self.ledger.summary(i["instrument_id"])
+                if r["status"] == "PARTIAL"
+                and r["feed"] == feed
+                and r["timeframe"] == tf
+                and (datetime.now(UTC) - r["fetched_at"]).total_seconds() < 86400
+            ]
+            if all(
+                any(r["start"] <= g.start and r["end"] >= g.end for r in cooling) for g in eligible
+            ):
+                warnings.append(
+                    {
+                        "code": "HOLE_UNCONFIRMED",
+                        "message": "Unexplained holes await a compatible second source; retry cooldown prevents loops",
+                    }
+                )
+            elif kwargs.get("_background") or (
+                max_wait_ms >= 30000
+                and (tf == "1d" or (span.end - span.start).total_seconds() <= 6 * 86400)
+            ):
                 try:
                     self._fetch(i, key, span)
                 except HistoryNotAvailable:
@@ -299,12 +448,50 @@ class DataService:
                     )
         missing = missing_windows()
         pit = parse_time(as_of, timezone) if as_of else None
-        rows = self.store.read(key, a, b, pit)
+        rows = self.store.read(key, a, effective_end, pit)
         rows = [r for r in rows if include_when_issued or "WHEN_ISSUED" not in r.flags]
         if adjustment != "RAW":
             action_rows = [
                 r["payload"] for r in self.records.read(i["instrument_id"], "corp_actions", pit)
             ]
+            if not action_rows:
+                known = self.records.fetch_status(i["instrument_id"], "corp_actions")
+                observed = self.records.read(i["instrument_id"], "corp_actions")
+                if pit and observed:
+                    return self.envelope(
+                        [],
+                        i,
+                        status="LIMITED",
+                        warnings=[
+                            {
+                                "code": "ACTION_PIT_HISTORY_UNAVAILABLE",
+                                "message": "Action publication times were not captured by requested as_of; cannot label the raw series adjusted",
+                            }
+                        ],
+                    )
+                if not known:
+                    job = self.queue.enqueue(
+                        "actions",
+                        1,
+                        f"actions:{i['instrument_id']}",
+                        {
+                            "instrument": i["instrument_id"],
+                            "start": "2016-01-04",
+                            "end": datetime.now(UTC).date().isoformat(),
+                        },
+                    )
+                    return self.envelope(
+                        [],
+                        i,
+                        status="PENDING",
+                        jobs=[job],
+                        warnings=[
+                            {
+                                "code": "ADJUSTMENT_ACTIONS_PENDING",
+                                "message": "Corporate-action coverage must be fetched before adjusted bars can be returned",
+                            }
+                        ],
+                    )
             all_daily = self.store.read(
                 key.model_copy(update={"timeframe": "1d"}), datetime(2016, 1, 4, tzinfo=UTC), b
             )
@@ -312,7 +499,16 @@ class DataService:
             spun = {}
             for action in action_rows:
                 ex = date.fromisoformat(action["ex_date"])
-                prior = [r for r in all_daily if r.session_date < ex]
+                preceding = self.calendar.sessions(ex - timedelta(days=14), ex - timedelta(days=1))
+                prior = [
+                    r
+                    for r in all_daily
+                    if preceding
+                    and r.session_date
+                    == preceding[-1]
+                    .start.astimezone(__import__("zoneinfo").ZoneInfo(i["timezone"]))
+                    .date()
+                ]
                 if prior:
                     previous[ex] = prior[-1].close
                 if action["action_type"] == "SPINOFF" and action.get("new_symbol"):
@@ -330,6 +526,14 @@ class DataService:
                             spun[ex] = child_rows[-1].close
             rows = adjust(rows, action_rows, adjustment, previous, spun)
         rows = aggregate(rows, timeframe, self.calendar.bounds)
+        pit_limited = bool(pit and not rows and self.store.read(key, a, b))
+        if pit_limited:
+            warnings.append(
+                {
+                    "code": "BAR_PIT_VERSIONS_UNAVAILABLE",
+                    "message": "Bar revisions were first captured after requested as_of; earlier vendor versions cannot be reconstructed",
+                }
+            )
         summaries = [
             s
             for s in self.ledger.summary(i["instrument_id"])
@@ -352,11 +556,57 @@ class DataService:
                 else "STORE",
                 s["quality_grade"],
                 range_or_count=[s["start"].isoformat(), s["end"].isoformat()],
-                volume_scope="ALL_HOURS" if tf == "1d" else "REGULAR",
+                volume_scope=next(
+                    (r.volume_scope for r in rows if r.source == s["provider_id"]), "UNKNOWN"
+                ),
             )
             for s in summaries
         ]
-        if min_quality and any(p["quality_grade"] != min_quality for p in provenance):
+        kinds = {r.source_kind for r in rows}
+        if len(kinds) > 1:
+            warnings.append(
+                {
+                    "code": "MIXED_SOURCE_KIND",
+                    "message": "Window contains historical and provisional live aggregates; feed remains unchanged",
+                }
+            )
+        for source in provenance:
+            matching = {
+                r.source_kind
+                for r in rows
+                if r.source == source["provider"]
+                and parse_time(source["range_or_count"][0], "UTC")
+                <= r.ts
+                < parse_time(source["range_or_count"][1], "UTC")
+            }
+            source["source_kind"] = (
+                next(iter(matching))
+                if len(matching) == 1
+                else "MIXED"
+                if matching
+                else "HISTORICAL"
+            )
+            source["is_fallback"] = any(
+                s["provider_id"] == source["provider"] and s.get("note") == "FALLBACK"
+                for s in summaries
+            )
+        if any(p["is_fallback"] for p in provenance):
+            warnings.append(
+                {
+                    "code": "PROVIDER_FALLBACK",
+                    "message": "Primary unavailable or incompatible; fallback provider and feed are shown",
+                }
+            )
+        ranks = {
+            "UNVERIFIED": 0,
+            "DISPUTED": 0,
+            "SINGLE_SOURCE": 1,
+            "CROSS_VERIFIED": 2,
+            "REFERENCE_VERIFIED": 3,
+        }
+        if min_quality and any(
+            ranks.get(p["quality_grade"], 0) < ranks.get(min_quality, 99) for p in provenance
+        ):
             warnings.append(
                 {"code": "DATA_QUALITY", "message": f"Requested {min_quality} is not established"}
             )
@@ -380,7 +630,13 @@ class DataService:
             i,
             provenance=provenance,
             warnings=warnings,
-            status="PENDING" if jobs else "PARTIAL" if missing else "COMPLETE",
+            status="LIMITED"
+            if pit_limited
+            else "PENDING"
+            if jobs
+            else "PARTIAL"
+            if missing
+            else "COMPLETE",
             missing=[w.model_dump(mode="json") for w in missing],
             jobs=jobs,
             request={
@@ -396,6 +652,10 @@ class DataService:
         out["meta"]["served_from"]["vendor_calls"] = (
             (self.transport.calls - calls_before) if self.transport else 0
         )
+        out["meta"]["freshness"] = {
+            "latest_data_at": rows[-1].ts.isoformat() if rows else None,
+            "volatile": any(s["volatile_until"] is not None for s in summaries),
+        }
         out["meta"]["coverage"]["available"] = [
             [s["start"].isoformat(), s["end"].isoformat()] for s in summaries
         ]
@@ -405,7 +665,7 @@ class DataService:
         return self.dataset(instrument, "corp_actions", start=start, end=end, as_of=as_of)
 
     def dataset(self, instrument, dataset, start=None, end=None, as_of=None, **kwargs):
-        i, result = self.instrument(instrument)
+        i, result = self.instrument(instrument, parse_time(as_of, "UTC") if as_of else None)
         if not i:
             return self.envelope(result, status="UNAVAILABLE")
         pit = parse_time(as_of, "UTC") if as_of else None
@@ -473,25 +733,190 @@ class DataService:
                     quality=row["quality_grade"],
                 )
             )
+        for r in self.records.summary(i["instrument_id"]):
+            if r["dataset"] == "fundamentals_raw":
+                continue
+            data["datasets"].setdefault(r["dataset"], []).append(
+                {
+                    "from": r["first"].isoformat(),
+                    "to": r["last"].isoformat(),
+                    "rows": r["rows"],
+                    "status": "LIMITED"
+                    if r["dataset"] in ("news", "sentiment", "earnings")
+                    else "COMPLETE",
+                    "provider": r["provider_id"],
+                    "fresh_as_of": r["fetched_at"].isoformat(),
+                }
+            )
+            p.append(
+                self.provenance(
+                    r["provider_id"], r["dataset"], fetched_at=r["fetched_at"].isoformat()
+                )
+            )
+        for name in (
+            "fundamentals",
+            "earnings",
+            "news",
+            "sentiment",
+            "corp_actions",
+            "bars_1d",
+            "bars_1m",
+        ):
+            data["datasets"].setdefault(
+                name,
+                {
+                    "status": "NOT_APPLICABLE"
+                    if i["instrument_type"] == "ETF" and name in ("fundamentals", "earnings")
+                    else "PENDING"
+                },
+            )
+        diagnostics = self.records.read(i["instrument_id"], "fundamentals_raw")
+        if diagnostics:
+            last = diagnostics[-1]["payload"]
+            data["fundamental_mapping"] = {
+                k: last[k] for k in ("unjoined_count", "unmapped_tag_count")
+            }
+        grades: dict[str, dict[str, int]] = {}
+        for row in entries:
+            key = row["dataset"] + "_" + row["timeframe"] + "/" + row["feed"]
+            grades.setdefault(key, {})[row["quality_grade"]] = (
+                grades.setdefault(key, {}).get(row["quality_grade"], 0) + row["row_count"]
+            )
+        data["quality_shares"] = {
+            key: {
+                grade: count / sum(counts.values()) if sum(counts.values()) else 0
+                for grade, count in counts.items()
+            }
+            for key, counts in grades.items()
+        }
+        data["hydration_jobs"] = self.queue.for_instrument(i["instrument_id"])
+        data["limits"] = [
+            "Live IEX is a single exchange; Marketaux free sentiment depth is unverified; Finnhub estimates LATEST_ONLY"
+        ]
         return self.envelope(data, i, provenance=p, status="LIMITED")
 
     def get_overview(self, instrument, **kwargs):
         reference = self.get_reference(instrument)
-        if reference["meta"]["coverage"]["status"] == "UNAVAILABLE":
+        if reference["data"].get("status") != "resolved":
             return reference
         jobs = self.hydrate(instrument, depth="minimal")
         status = self.data_status(instrument)
+        sections = {
+            "reference": reference,
+            "coverage": status,
+            "hydration": jobs,
+            "fundamentals": self.get_fundamentals(instrument),
+            "earnings": self.get_earnings(instrument),
+            "news": self.get_news(instrument, limit=5),
+            "sentiment": self.get_sentiment(instrument),
+        }
+        from atsdata.domain.models import ProviderError
+
+        try:
+            sections["quote"] = self.get_quote(instrument)
+        except ProviderError:
+            sections["quote"] = self.envelope(
+                [],
+                status="UNAVAILABLE",
+                warnings=[{"code": "QUOTE_UNAVAILABLE", "message": "Quote provider unavailable"}],
+            )
+        provenance = [p for section in sections.values() for p in section["meta"]["provenance"]]
+        warnings = [w for section in sections.values() for w in section["meta"]["warnings"]]
         return self.envelope(
-            {"reference": reference, "coverage": status, "hydration": jobs},
+            sections,
             reference["meta"]["instrument"],
-            provenance=reference["meta"]["provenance"] + status["meta"]["provenance"],
+            provenance=provenance,
+            warnings=warnings,
             status="PENDING",
         )
 
     def get_fundamentals(self, instrument, as_of=None, concepts=None, period=None, **kwargs):
-        return self._content(
-            instrument, "fundamentals", as_of=as_of, concepts=concepts, period=period
+        out = self._content(instrument, "fundamentals", as_of=as_of)
+        if not isinstance(out["data"], list) or not out["data"]:
+            return out
+        facts = out["data"]
+        if period:
+            if period not in ("annual", "quarterly"):
+                raise ValueError("period must be annual or quarterly")
+
+            def selected(f):
+                if not f.get("period_start"):
+                    return f["form"].startswith("10-K" if period == "annual" else "10-Q")
+                duration = (
+                    date.fromisoformat(f["period_end"]) - date.fromisoformat(f["period_start"])
+                ).days + 1
+                return 330 <= duration <= 400 if period == "annual" else 60 <= duration <= 110
+
+            facts = [f for f in facts if selected(f)]
+        from atsdata.domain.fundamentals import derived
+
+        values = (
+            derived(out["data"]) if concepts and any(c.endswith("_ttm") for c in concepts) else {}
         )
+        if concepts and "pe_ttm" in concepts:
+            eps = values.get("eps_diluted_ttm")
+            i = out["meta"]["instrument"]
+            pit = parse_time(as_of, "UTC") if as_of else datetime.now(UTC)
+            key = CoverageKey(
+                instrument_id=i["instrument_id"], dataset="bars", timeframe="1d", feed="SIP"
+            )
+            prices = [
+                p
+                for p in self.store.read(key, pit - timedelta(days=14), pit, pit)
+                if p.available_at <= pit
+            ]
+            actions = self.records.read(i["instrument_id"], "corp_actions", pit)
+            known = self.records.fetch_status(i["instrument_id"], "corp_actions")
+            splits = eps and any(
+                r["payload"].get("action_type") in ("SPLIT", "REVERSE_SPLIT")
+                and r["payload"]["ex_date"] >= eps["period_start"]
+                for r in actions
+            )
+            if eps and eps["value"] > 0 and prices and known and not splits:
+                price = prices[-1]
+                values["pe_ttm"] = dict(
+                    eps,
+                    concept="pe_ttm",
+                    value=price.close / eps["value"],
+                    unit="ratio",
+                    source_inputs=sorted(set(eps["source_inputs"] + [price.source])),
+                    derivation="Cached PIT SIP close / split-consistent positive EPS TTM",
+                )
+                out["meta"]["provenance"].append(
+                    self.provenance(price.source, "bars", "SIP", price.ingested_at.isoformat())
+                )
+        if concepts:
+            out["data"] = [f for f in facts if f["concept"] in concepts] + [
+                values[c] for c in concepts if c in values
+            ]
+            missing = [c for c in concepts if not any(f["concept"] == c for f in out["data"])]
+            if missing:
+                out["meta"]["coverage"]["status"] = "LIMITED"
+                out["meta"]["warnings"].append(
+                    {
+                        "code": "CONCEPT_UNAVAILABLE",
+                        "message": "Missing mapped facts, contiguous quarters, PIT price or split-consistent EPS: "
+                        + ", ".join(missing),
+                    }
+                )
+            if any(c in values for c in concepts):
+                fetched = max(
+                    (p["fetched_at"] for p in out["meta"]["provenance"] if p.get("fetched_at")),
+                    default=None,
+                )
+                out["meta"]["provenance"].append(
+                    self.provenance(
+                        "ats_derived", "fundamentals", fetched_at=fetched, source_kind="DERIVED"
+                    )
+                )
+        else:
+            out["data"] = facts
+        out["meta"]["data_version"] = hashlib.sha256(
+            json.dumps(
+                [out["data"], out["meta"]["provenance"]], sort_keys=True, default=str
+            ).encode()
+        ).hexdigest()[:24]
+        return out
 
     def get_earnings(self, instrument, start=None, end=None, as_of=None, **kwargs):
         return self._content(instrument, "earnings", start=start, end=end, as_of=as_of)
@@ -536,7 +961,9 @@ class DataService:
         return out
 
     def _content(self, instrument, dataset, **params):
-        i, result = self.instrument(instrument)
+        i, result = self.instrument(
+            instrument, parse_time(params["as_of"], "UTC") if params.get("as_of") else None
+        )
         if not i:
             return self.envelope(
                 [],
@@ -554,11 +981,35 @@ class DataService:
         if dataset == "fundamentals" and params.get("concepts"):
             out["data"] = [r for r in out["data"] if r["concept"] in params["concepts"]]
         if not out["data"]:
+            start = parse_time(params["start"], i["timezone"]) if params.get("start") else None
+            end = parse_time(params["end"], i["timezone"]) if params.get("end") else None
+            fetched = self.records.fetch_status(i["instrument_id"], dataset, start, end)
+            if fetched:
+                out["meta"]["coverage"]["status"] = (
+                    "LIMITED" if fetched["status"] == "LIMITED" else "UNAVAILABLE"
+                )
+                out["meta"]["provenance"] = [
+                    self.provenance(provider, dataset, fetched_at=fetched["fetched_at"].isoformat())
+                    for provider in fetched["provider_ids"]
+                ]
+                out["meta"]["warnings"].append(
+                    {
+                        "code": "NO_DATA_AS_OF",
+                        "message": "This window was fetched; no eligible records are available for the requested filters/as_of",
+                    }
+                )
+                return out
+            window_key = json.dumps([params.get("start"), params.get("end")])
             job = self.queue.enqueue(
                 "content",
                 2,
-                f"content:{i['instrument_id']}:{dataset}",
-                {"instrument": i["instrument_id"], "dataset": dataset},
+                f"content:{i['instrument_id']}:{dataset}:{window_key}",
+                {
+                    "instrument": i["instrument_id"],
+                    "dataset": dataset,
+                    "start": params.get("start"),
+                    "end": params.get("end"),
+                },
             )
             out["meta"]["coverage"].update(status="PENDING", job_ids=[job])
         if dataset == "earnings":
@@ -570,7 +1021,7 @@ class DataService:
             )
         return out
 
-    def subscribe(self, instruments, channels=None, consumer="local", **kwargs):
+    def subscribe(self, instruments, channels=None, consumer="local", lease_id=None, **kwargs):
         if not hasattr(self, "live"):
             return self.envelope({"status": "UNAVAILABLE"}, status="UNAVAILABLE")
         refs = []
@@ -578,17 +1029,26 @@ class DataService:
             i, _ = self.instrument(query)
             if i:
                 refs.append(i)
+        import uuid
+
+        lease_id = lease_id or uuid.uuid4().hex
+        owner = consumer + ":" + lease_id
         result = self.live.subscribe(
-            consumer,
+            owner,
             refs,
             channels or ["trades"],
             self.config["providers"]["alpaca"]["limits"]["ws_symbols"],
         )
-        return self.envelope(
+        envelope = self.envelope(
             result,
             provenance=[
                 self.provenance(
-                    "alpaca", "live", "IEX", datetime.now(UTC).isoformat(), "VENDOR_NOW"
+                    "alpaca",
+                    "live",
+                    "IEX",
+                    datetime.now(UTC).isoformat(),
+                    "VENDOR_NOW",
+                    source_kind="SUBSCRIPTION_REQUEST",
                 )
             ],
             warnings=[
@@ -598,6 +1058,20 @@ class DataService:
                 }
             ],
             status="LIMITED" if result["status"] == "LIVE_LIMIT_REACHED" else "COMPLETE",
+        )
+
+        envelope["data"]["lease_id"] = lease_id
+        from atsdata.service.subscription import Subscription
+
+        return Subscription(
+            envelope,
+            lambda ready: self.live.events(
+                owner,
+                refs,
+                channels or ["trades"],
+                self.config["providers"]["alpaca"]["limits"]["ws_symbols"],
+                ready,
+            ),
         )
 
     def get_quote(self, instrument, **kwargs):
@@ -620,11 +1094,160 @@ class DataService:
                 self.live.save_quote(i["instrument_id"], quote)
         quote["age_ms"] = max(0, (now - datetime.fromisoformat(quote["ts"])).total_seconds() * 1000)
         quote["delayed"] = False
-        return self.envelope(
+        out = self.envelope(
             quote,
             i,
-            provenance=[self.provenance("alpaca", "quotes", "IEX", fetched.isoformat(), served)],
+            provenance=[
+                self.provenance(
+                    "alpaca",
+                    "quotes",
+                    "IEX",
+                    fetched.isoformat(),
+                    served,
+                    source_kind="LIVE_SNAPSHOT",
+                )
+            ],
             warnings=[
                 {"code": "IEX_ONLY_VOLUME", "message": "IEX exchange quote; not consolidated NBBO"}
             ],
         )
+
+        out["meta"]["freshness"] = {
+            "latest_data_at": quote["ts"],
+            "age_ms": quote["age_ms"],
+            "volatile": True,
+        }
+        if quote["age_ms"] > 2000:
+            out["meta"]["warnings"].append(
+                {
+                    "code": "STALE_QUOTE",
+                    "message": "Latest IEX quote is more than two seconds old; see age_ms",
+                }
+            )
+        return out
+
+    def get_ticks(
+        self,
+        instrument,
+        kind,
+        start,
+        end,
+        limit=1000,
+        timezone="America/New_York",
+        page_token=None,
+        **kwargs,
+    ):
+        i, result = self.instrument(instrument)
+        if not i:
+            return self.envelope(result, status="UNAVAILABLE")
+        a, b = parse_time(start, timezone), parse_time(end, timezone)
+        if b <= a:
+            raise ValueError("positive window required")
+        limits = self.dataset_config
+        if (b - a).total_seconds() > limits["max_tick_window_seconds"] or limit > limits[
+            "max_tick_rows"
+        ]:
+            return self.envelope(
+                [],
+                i,
+                status="LIMITED",
+                warnings=[
+                    {
+                        "code": "WINDOW_TOO_LARGE",
+                        "message": f"Narrow window to {limits['max_tick_window_seconds']} seconds and at most {limits['max_tick_rows']} rows, or request bars",
+                    }
+                ],
+            )
+        key = self.tick_cache.key(i["instrument_id"], kind, a, b, limit, page_token)
+        cached = self.tick_cache.get(key)
+        if cached:
+            rows, next_token, fetched = cached
+            served = "STORE"
+        else:
+            rows, next_token = self.ticks.fetch(
+                i["ticker"], i["instrument_id"], kind, a, b, limit, page_token
+            )
+            fetched = self.tick_cache.put(key, i["instrument_id"], kind, a, b, rows, next_token)
+            served = "VENDOR_NOW"
+        out = self.envelope(
+            rows,
+            i,
+            provenance=[
+                self.provenance("alpaca", "ticks_" + kind, "SIP", fetched.isoformat(), served)
+            ],
+            status="PARTIAL" if next_token else "COMPLETE",
+        )
+        out["meta"]["page"]["next"] = next_token
+        return out
+
+    def get_snapshot(self, instrument, bars_days=365, **kwargs):
+        if not 1 <= bars_days <= 3650:
+            raise ValueError("bars_days must be between 1 and 3650")
+        i, result = self.instrument(instrument)
+        if not i:
+            return self.envelope(result, status="UNAVAILABLE")
+        end = datetime.now(UTC).date()
+        start = end - timedelta(days=bars_days)
+        sections = {
+            "reference": self.get_reference(instrument),
+            "daily_bars": self.get_bars(instrument, "1d", start.isoformat(), end.isoformat()),
+            "news": self.get_news(instrument, limit=10),
+            "fundamentals": self.get_fundamentals(instrument),
+            "earnings": self.get_earnings(instrument),
+            "corporate_actions": self.get_corporate_actions(
+                instrument, start=start.isoformat(), end=end.isoformat()
+            ),
+            "sentiment": self.get_sentiment(instrument),
+            "coverage": self.data_status(instrument),
+        }
+        # Dashboard projection keeps a year of candles inline without repeating row provenance.
+        sections["daily_bars"]["data"] = [
+            {
+                k: r[k]
+                for k in (
+                    "ts",
+                    "session_date",
+                    "open",
+                    "high",
+                    "low",
+                    "close",
+                    "volume",
+                    "flags",
+                    "is_partial",
+                )
+            }
+            for r in sections["daily_bars"]["data"]
+        ]
+        if isinstance(sections["fundamentals"]["data"], list):
+            latest: dict[tuple, dict] = {}
+            for row in sorted(
+                sections["fundamentals"]["data"],
+                key=lambda r: (r.get("period_end", ""), r.get("available_at", "")),
+                reverse=True,
+            ):
+                latest.setdefault((row["concept"], row["unit"]), row)
+            sections["fundamentals"]["data"] = list(latest.values())
+        sections["news"]["data"] = sections["news"]["data"][:10]
+        if isinstance(sections["earnings"]["data"], list):
+            sections["earnings"]["data"] = sorted(
+                sections["earnings"]["data"], key=lambda r: r["event_time"], reverse=True
+            )[:4]
+        # Each section retains its own provenance and explicit missing/partial status.
+        p = [source for section in sections.values() for source in section["meta"]["provenance"]]
+        warnings = [w for section in sections.values() for w in section["meta"]["warnings"]]
+        return self.envelope(
+            sections,
+            i,
+            provenance=p,
+            warnings=warnings,
+            status="PARTIAL"
+            if any(
+                s["meta"]["coverage"]["status"] not in ("COMPLETE", "LIMITED")
+                for s in sections.values()
+            )
+            else "COMPLETE",
+        )
+
+    def job_status(self, job_id, **kwargs):
+        row = self.queue.status(job_id)
+        return self.envelope(row, status="COMPLETE" if row else "UNAVAILABLE")

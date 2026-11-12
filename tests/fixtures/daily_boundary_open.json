@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "body": {
+    "bars": {},
+    "next_page_token": null
+  },
+  "fetched_at": "2026-11-12T21:24:35.089998+00:00"
+}

@@ -92,3 +92,38 @@ def test_live_content_contract(provider):
             json=[{"idType": "TICKER", "idValue": "QQQ", "exchCode": "US"}],
         )
         assert result[0]["data"][0]["securityType"] == "ETP"
+
+
+def test_fmp_reference_recorded_contract():
+    from atsdata.providers.fmp import FMPReference
+
+    metadata = {
+        "feed": "UNKNOWN",
+        "license_class": "PERSONAL",
+        "history_start": None,
+        "cost_model": "free profile",
+    }
+    adapter = FMPReference(lambda *a, **k: fixture("fmp_profile_SPCX"), metadata)
+    assert adapter.profile("SPCX")["ipoDate"] == "2026-06-12"
+    assert adapter.limits()["history_start"] is None
+
+
+@pytest.mark.live
+def test_live_fmp_reference():
+    if os.environ.get("ATS_LIVE_TESTS") != "1":
+        pytest.skip("explicit live opt-in required")
+    from atsdata.providers.fmp import FMPReference
+    from atsdata.runtime import create_service
+
+    service = create_service()
+    adapter = FMPReference(service.transport, service.config["providers"]["fmp"])
+    assert adapter.profile("SPCX")["ipoDate"] == "2026-06-12"
+
+
+def test_sec_delisting_primary_filing_parser():
+    index = json.loads(Path("tests/fixtures/sec_bbby_delisting_index.json").read_text())
+    e = Edgar(lambda *a, **k: Path("tests/fixtures/sec_bbby_delisting.html").read_text(), {})
+    rows, unparsed = e.delistings("886158", [index])
+    assert not unparsed and rows[0]["ex_date"] == "2023-05-03"
+    assert rows[0]["available_at"] == "2023-04-25T21:16:59.000Z"
+    assert rows[0]["instrument_status"] == "SUSPENDED"

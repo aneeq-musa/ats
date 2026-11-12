@@ -1,3 +1,7 @@
+from datetime import UTC, datetime, time
+from zoneinfo import ZoneInfo
+
+
 class Edgar:
     id = "sec_edgar"
 
@@ -105,3 +109,54 @@ class Edgar:
                     )
                 )
         return output
+
+    def delistings(self, cik, filings):
+        import re
+        from html.parser import HTMLParser
+
+        class Text(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.parts = []
+
+            def handle_data(self, data):
+                self.parts.append(data)
+
+        rows = []
+        unparsed = []
+        for filing in filings:
+            if filing.get("form") != "8-K" or "3.01" not in filing.get("items", "").split(","):
+                continue
+            url = f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{filing['accessionNumber'].replace('-', '')}/{filing['primaryDocument']}"
+            html = self.transport(self.id, "GET", url, response_format="text")
+            parser = Text()
+            parser.feed(html)
+            text = " ".join(" ".join(parser.parts).split())
+            match = re.search(
+                r"suspended at the opening of business on ([A-Za-z]+ \d{1,2}, \d{4})", text, re.I
+            )
+            if not match:
+                unparsed.append({"accession": filing["accessionNumber"], "url": url})
+                continue
+            day = datetime.strptime(match.group(1), "%B %d, %Y").date()
+            rows.append(
+                {
+                    "natural_key": filing["accessionNumber"] + ":suspension",
+                    "action_type": "DELISTING",
+                    "ex_date": day.isoformat(),
+                    "instrument_status": "SUSPENDED",
+                    "provider": self.id,
+                    "source_ref": url,
+                    "accession": filing["accessionNumber"],
+                    "available_at": filing["acceptanceDateTime"],
+                    "event_time": datetime.combine(
+                        day,
+                        time(9, 30),
+                        ZoneInfo("America/New_York"),
+                    )
+                    .astimezone(UTC)
+                    .isoformat(),
+                    "available_at_quality": "SEC_ACCEPTANCE",
+                }
+            )
+        return rows, unparsed

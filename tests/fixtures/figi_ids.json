@@ -1,0 +1,48 @@
+{
+  "status": 200,
+  "body": [
+    {
+      "data": [
+        {
+          "figi": "BBG000BSWKH7",
+          "name": "INVESCO QQQ TRUST SERIES 1",
+          "ticker": "QQQ",
+          "exchCode": "US",
+          "compositeFIGI": "BBG000BSWKH7",
+          "securityType": "ETP",
+          "marketSector": "Equity",
+          "shareClassFIGI": "BBG001S9GN63",
+          "securityType2": "Mutual Fund",
+          "securityDescription": "QQQ"
+        }
+      ]
+    },
+    {
+      "data": [
+        {
+          "figi": "BBG000B9XRY4",
+          "name": "APPLE INC",
+          "ticker": "AAPL",
+          "exchCode": "US",
+          "compositeFIGI": "BBG000B9XRY4",
+          "securityType": "Common Stock",
+          "marketSector": "Equity",
+          "shareClassFIGI": "BBG001S5N8V8",
+          "securityType2": "Common Stock",
+          "securityDescription": "AAPL"
+        }
+      ]
+    }
+  ],
+  "jobs": [
+    {
+      "idType": "ID_BB_GLOBAL",
+      "idValue": "BBG000BSWKH7"
+    },
+    {
+      "idType": "ID_ISIN",
+      "idValue": "US0378331005",
+      "exchCode": "US"
+    }
+  ]
+}

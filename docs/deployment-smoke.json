@@ -1,0 +1,28 @@
+{
+  "verified_at": "2026-11-12T21:53:02.280300+00:00",
+  "compose": {
+    "app": "running",
+    "worker": "running",
+    "gateway": "running",
+    "postgres": "healthy"
+  },
+  "stdio_mcp": {
+    "result": "PASS",
+    "tools": 16,
+    "protocol": "2025-11-25"
+  },
+  "http_mcp": {
+    "result": "PASS",
+    "tools": 16,
+    "aapl_minute_rows": 21
+  },
+  "daily_boundary": {
+    "result": "PASS",
+    "aapl_2024_04_01_rows": 1
+  },
+  "production_license_refusal": {
+    "result": "PASS",
+    "exception": "LicenseViolation"
+  },
+  "claude_desktop_ui": "UNVERIFIED"
+}

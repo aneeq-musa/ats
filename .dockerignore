@@ -2,6 +2,6 @@
 .env
 .venv
 phase0
- tests
- data
+tests
+data
 __pycache__

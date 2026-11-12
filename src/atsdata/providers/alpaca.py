@@ -41,10 +41,19 @@ class AlpacaBars:
             minutes=self._limits["min_delay_minutes"]
         ):
             raise HistoryNotAvailable("SIP history must end at least 15 minutes ago")
+        from zoneinfo import ZoneInfo
+
+        vendor_start = (
+            start.astimezone(ZoneInfo("America/New_York"))
+            .replace(hour=0, minute=0, second=0, microsecond=0)
+            .astimezone(UTC)
+            if timeframe == "1d"
+            else start
+        )
         params = dict(
             symbols=symbol,
             timeframe="1Min" if timeframe == "1m" else "1Day",
-            start=start.isoformat(),
+            start=vendor_start.isoformat(),
             end=end.isoformat(),
             feed=self.feed.lower(),
             adjustment="raw",

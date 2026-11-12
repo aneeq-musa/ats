@@ -17,7 +17,7 @@ class Feed(StrEnum):
 class Instrument(BaseModel):
     instrument_id: str
     issuer_id: str
-    ticker: str
+    ticker: str | None
     name: str
     instrument_type: str = "COMMON_STOCK"
     asset_class: str = "US_EQUITY"
@@ -26,8 +26,22 @@ class Instrument(BaseModel):
     timezone: str = "America/New_York"
     listing_date: date | None = None
     regular_way_date: date | None = None
+    private_valid_until: datetime | None = None
+    private_available_at: datetime | None = None
+    status_history: list[dict] = Field(default_factory=list)
     cik: str | None = None
+    country: str | None = None
+    currency: str | None = None
+    sector: str | None = None
+    industry: str | None = None
+    taxonomy: str | None = None
+    description: str | None = None
+    website: str | None = None
+    logo_url: str | None = None
+    context_history: list[dict] = Field(default_factory=list)
     source: str
+    source_ref: str | None = None
+    reference_provenance: list[dict] = Field(default_factory=list)
     fetched_at: datetime
 
 

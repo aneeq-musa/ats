@@ -1,6 +1,22 @@
-# Measured/cited events from spec §4.13.7 and phase0/bakeoff/reference_set.csv.
 events:
-  SPCX: {alias: SpaceX, listing_date: '2026-06-12', regular_way_date: '2026-06-12', source: 'spec:4.7;Finnhub+FMP'}
-  GEHC: {listing_date: '2023-01-04', regular_way_date: '2023-01-04', source: 'SEC:0001193125-22-301053'}
-  META: {previous_ticker: FB, changed_on: '2022-06-09', source: 'SEC:0001326801-22-000070'}
-  BBBY: {status: SUSPENDED, suspended_from: '2023-05-03', source: 'SEC:0001193125-23-115523'}
+  SPCX:
+    alias: SpaceX
+    listing_date: '2026-06-12'
+    regular_way_date: '2026-06-12'
+    source: spec:4.7;Finnhub+FMP
+  GEHC:
+    listing_date: '2023-01-04'
+    regular_way_date: '2023-01-04'
+    source: SEC:0001193125-22-301053
+  META:
+    previous_ticker: FB
+    changed_on: '2022-06-09'
+    source: SEC:0001326801-22-000070
+  BBBY:
+    status: SUSPENDED
+    suspended_from: '2023-05-03'
+    source: SEC:0001193125-23-115523
+    historical_reference:
+      name: Bed Bath & Beyond Inc.
+      primary_exchange: XNAS
+      cik: '886158'

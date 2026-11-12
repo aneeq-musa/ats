@@ -1,0 +1,14 @@
+# Prometheus-compatible rules. No monitoring service or UI is added to the Compose topology.
+groups:
+  - name: ats-data-foundation
+    rules:
+      - alert: ATSQuarantine
+        expr: ats_quarantine_count > 0
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: Review quarantined data before use}
+      - alert: ATSInteractiveLatency
+        expr: ats_query_p95 > 2000
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: Interactive p95 exceeds local 2-second SLO}

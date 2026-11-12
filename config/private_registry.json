@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "name": "Avere Therapeutics, Inc.",
+      "aliases": [
+        "Avere",
+        "Avere Therapeutics"
+      ],
+      "source": "sec_edgar",
+      "source_ref": "https://www.sec.gov/Archives/edgar/data/1661059/000110465926125188/nxtc-ex99d1.htm",
+      "filing_acceptance": "2026-11-10T21:15:23+00:00",
+      "verified_at": "2026-11-12T20:45:57.114455+00:00",
+      "valid_until": "2026-11-13T20:45:57.114455+00:00",
+      "evidence": "SEC exhibit describes Avere as privately held; merger vote is scheduled for 2026-12-09; no Avere entry in the current SEC ticker registry."
+    }
+  ]
+}

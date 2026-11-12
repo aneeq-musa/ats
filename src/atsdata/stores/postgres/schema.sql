@@ -1,6 +1,6 @@
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 CREATE TABLE IF NOT EXISTS instruments (
- instrument_id text PRIMARY KEY, ticker text NOT NULL, name text NOT NULL,
+ instrument_id text PRIMARY KEY, ticker text, name text NOT NULL,
  record jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE TABLE IF NOT EXISTS instrument_identifier (
@@ -72,4 +72,46 @@ CREATE TABLE IF NOT EXISTS live_subscriptions (
 );
 CREATE TABLE IF NOT EXISTS live_quotes (
  instrument_id text PRIMARY KEY, payload jsonb NOT NULL, updated_at timestamptz NOT NULL
+);
+CREATE TABLE IF NOT EXISTS tick_windows (
+ cache_key text PRIMARY KEY, instrument_id text NOT NULL, dataset text NOT NULL,
+ start_at timestamptz NOT NULL, end_at timestamptz NOT NULL, path text NOT NULL,
+ fetched_at timestamptz NOT NULL, expires_at timestamptz NOT NULL,
+ next_token text, byte_size bigint NOT NULL, last_access timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS consumer_usage (
+ consumer text NOT NULL, minute timestamptz NOT NULL, calls integer NOT NULL DEFAULT 0,
+ PRIMARY KEY(consumer,minute)
+);
+CREATE TABLE IF NOT EXISTS provider_lanes (
+ provider_id text NOT NULL, lane integer NOT NULL, next_call timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY(provider_id,lane)
+);
+CREATE TABLE IF NOT EXISTS request_metrics (
+ id bigserial PRIMARY KEY, operation text NOT NULL, latency_ms double precision NOT NULL,
+ store_fraction double precision NOT NULL, vendor_calls integer NOT NULL,
+ coverage_status text NOT NULL, request_id text, created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS reconciliation_metrics (
+ id bigserial PRIMARY KEY, instrument_id text NOT NULL, feed text NOT NULL,
+ max_close_bps double precision NOT NULL, compared integer NOT NULL, created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS audit_consumer_calls ON audit(consumer,created_at) WHERE provider_id IS NOT NULL;
+
+ALTER TABLE instruments ALTER COLUMN ticker DROP NOT NULL;
+CREATE TABLE IF NOT EXISTS gateway_state (
+ singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton), connected boolean NOT NULL,
+ updated_at timestamptz NOT NULL, reconnects bigint NOT NULL DEFAULT 0,
+ messages bigint NOT NULL DEFAULT 0, last_event_at timestamptz, dropped bigint NOT NULL DEFAULT 0,
+ error_code text
+);
+CREATE TABLE IF NOT EXISTS dataset_fetches (
+ instrument_id text NOT NULL, dataset text NOT NULL, start_at timestamptz NOT NULL,
+ end_at timestamptz NOT NULL, provider_ids text[] NOT NULL, fetched_at timestamptz NOT NULL DEFAULT now(),
+ expires_at timestamptz NOT NULL, status text NOT NULL, row_count integer NOT NULL,
+ PRIMARY KEY(instrument_id,dataset,start_at,end_at)
+);
+CREATE TABLE IF NOT EXISTS bar_revisions (
+ instrument_id text NOT NULL, timeframe text NOT NULL, feed text NOT NULL,
+ revision integer NOT NULL, PRIMARY KEY(instrument_id,timeframe,feed)
 );

@@ -92,10 +92,60 @@ providers:
     budget:
       daily_calls: 80
       monthly_cost_usd: 0
+  tiingo:
+    label: Tiingo
+    enabled: true
+    license_class: PERSONAL
+    license_verified_on: null
+    verified_on: '2026-11-12'
+    feed: UNKNOWN
+    capabilities:
+    - bars_1d
+    history_start: '2016-01-04'
+    cost_model: free internal EOD; 500 unique symbols/month, 1 GB/month
+    limits:
+      requests_per_min: 0.75
+    budget:
+      daily_calls: 800
+      monthly_cost_usd: 0
+  fmp:
+    label: Financial Modeling Prep
+    enabled: true
+    license_class: PERSONAL
+    license_verified_on: null
+    verified_on: '2026-11-12'
+    feed: UNKNOWN
+    capabilities:
+    - reference
+    history_start: null
+    cost_model: free stable profile; internal usage cap below 250 calls/day
+    limits:
+      requests_per_min: 30
+    budget:
+      daily_calls: 200
+      monthly_cost_usd: 0
+  ats_derived:
+    label: ATS calculations from reported source facts
+    enabled: true
+    license_class: INTERNAL
+    license_verified_on: '2026-11-12'
+    verified_on: '2026-11-12'
+    feed: UNKNOWN
+    capabilities:
+    - derived_fundamentals
+    history_start: null
+    cost_model: local deterministic calculations; underlying source licenses still
+      apply
+    limits:
+      requests_per_min: 1000
+    budget:
+      daily_calls: 1000000
+      monthly_cost_usd: 0
 routing:
   bars:
     primary: alpaca
-    fallback: []
+    fallback:
+    - tiingo
   reference:
     primary: sec_edgar
     enrich:

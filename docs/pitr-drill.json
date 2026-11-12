@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "image": "postgres:17.7-bookworm",
+  "target_utc": "2026-11-12 21:07:38.139024+00",
+  "restored_rows": 1,
+  "source_rows": 2,
+  "method": "base backup + archived WAL + recovery_target_time"
+}

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ats-data": {
+      "command": "/usr/local/bin/docker",
+      "args": ["compose", "--project-directory", "/Users/curatu/Documents/projects/ats", "-f", "/Users/curatu/Documents/projects/ats/docker-compose.yml", "exec", "-T", "app", "python", "-m", "atsdata.tools.mcp_server"]
+    }
+  }
+}

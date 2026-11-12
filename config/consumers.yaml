@@ -1,0 +1,5 @@
+consumers:
+  founders:
+    key_env: ATS_API_KEY
+    scopes: [read, hydrate, live, admin]
+    requests_per_minute: 120

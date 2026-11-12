@@ -1,0 +1,7 @@
+# Only independently cited market-wide halt currently verified (§4.13.7).
+halts:
+  - start: '2020-03-09T13:35:00+00:00'
+    end: '2020-03-09T13:49:00+00:00'
+    reason: HALT
+    source: SEC SRO MWCB report p5
+    url: https://www.sec.gov/files/rules/sro/nyse/2021/34-92428-ex3.pdf

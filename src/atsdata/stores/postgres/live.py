@@ -65,3 +65,71 @@ class LiveState:
               DO UPDATE SET payload=excluded.payload,updated_at=excluded.updated_at""",
                 (sid, Jsonb(payload), datetime.now(UTC)),
             )
+
+    def gateway_update(
+        self, connected, messages=0, reconnect=False, last_event=None, dropped=0, error_code=None
+    ):
+        with connect() as c:
+            c.execute(
+                """INSERT INTO gateway_state(singleton,connected,updated_at,reconnects,messages,last_event_at,dropped,error_code)
+              VALUES(true,%s,now(),%s,%s,%s,%s,%s) ON CONFLICT(singleton) DO UPDATE SET connected=excluded.connected,
+              updated_at=excluded.updated_at,reconnects=gateway_state.reconnects+excluded.reconnects,
+              messages=gateway_state.messages+excluded.messages,last_event_at=COALESCE(excluded.last_event_at,gateway_state.last_event_at),
+              dropped=excluded.dropped,error_code=excluded.error_code""",
+                (connected, int(reconnect), messages, last_event, dropped, error_code),
+            )
+
+    def publish(self, channel, payload):
+        import json
+
+        publisher = getattr(self, "_publisher", None)
+        if publisher is None or publisher.closed:
+            publisher = connect()
+            publisher.autocommit = True
+            self._publisher = publisher
+        publisher.execute(
+            "SELECT pg_notify('ats_live_events',%s)",
+            (
+                json.dumps(
+                    {
+                        "channel": channel,
+                        "instrument_id": payload["instrument_id"],
+                        "event": payload,
+                    },
+                    default=str,
+                ),
+            ),
+        )
+
+    async def events(self, consumer, instruments, channels, limit, ready):
+        import asyncio
+        import json
+        import os
+        import time
+
+        import psycopg
+
+        ids = {i["instrument_id"] for i in instruments}
+        wanted = set(channels)
+        try:
+            async with await psycopg.AsyncConnection.connect(
+                os.environ.get(
+                    "DATABASE_URL", "postgresql://postgres:ats_local_test@127.0.0.1:55432/ats"
+                ),
+                autocommit=True,
+            ) as connection:
+                await connection.execute("LISTEN ats_live_events")
+                ready.set()
+                renewed = time.monotonic()
+                while True:
+                    async for notification in connection.notifies(timeout=1):
+                        message = json.loads(notification.payload)
+                        if message["instrument_id"] in ids and message["channel"] in wanted:
+                            yield message["event"]
+                    if time.monotonic() - renewed > 240:
+                        await asyncio.to_thread(
+                            self.subscribe, consumer, instruments, channels, limit
+                        )
+                        renewed = time.monotonic()
+        finally:
+            await asyncio.to_thread(self.release, consumer)

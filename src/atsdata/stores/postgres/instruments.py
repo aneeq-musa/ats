@@ -28,6 +28,7 @@ class Instruments:
                 )
 
     def search(self, query: str, as_of: date | None = None) -> list[Instrument]:
+        as_of = as_of or date.today()
         with connect() as conn:
             exact = conn.execute(
                 """SELECT DISTINCT i.record FROM instruments i LEFT JOIN instrument_identifier x

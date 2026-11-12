@@ -59,3 +59,26 @@ def test_live_alpaca_contract():
     )
     assert len(rows) == 21
     assert all(r.feed == "SIP" for r in rows)
+
+
+def test_daily_query_boundary_uses_vendor_midnight(service):
+    calls = []
+
+    def transport(*a, params, **kw):
+        calls.append(params)
+        start = datetime.fromisoformat(params["start"])
+        name = "daily_boundary_midnight" if start.hour == 4 else "daily_boundary_open"
+        return json.loads(Path("tests/fixtures/" + name + ".json").read_text())["body"]
+
+    adapter = AlpacaBars(
+        transport, service.calendar, service.config["providers"]["alpaca"]["limits"]
+    )
+    rows = adapter.fetch_bars(
+        "AAPL",
+        "sid",
+        "1d",
+        datetime(2024, 4, 1, 13, 30, tzinfo=UTC),
+        datetime(2024, 4, 1, 20, tzinfo=UTC),
+    )
+    assert len(rows) == 1 and rows[0].ts.hour == 13 and rows[0].ts.minute == 30
+    assert datetime.fromisoformat(calls[0]["start"]).hour == 4

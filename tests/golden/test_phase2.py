@@ -21,6 +21,9 @@ def test_02_read_through_slices(service):
     for tf, a, b in [("1d", "2024-01-01", "2024-04-01"), ("1w", "2023-01-01", "2025-01-01")]:
         assert service.get_bars("AAPL", tf, a, b)["data"]
     assert service.transport.calls == count
+    hourly = service.get_bars("AAPL", "1h", "2024-04-01", "2024-04-02", max_wait_ms=30000)
+    assert len(hourly["data"]) == 7 and hourly["data"][-1]["is_partial"]
+    # Use a separate minute window to demonstrate one bounded fetch, then zero.
     first = service.get_bars(
         "AAPL", "1m", "2024-04-01T09:30", "2024-04-01T09:51", max_wait_ms=30000
     )
@@ -33,6 +36,11 @@ def test_03_holiday_no_refetch(service):
     out = service.get_bars("AAPL", "1m", "2026-11-26", "2026-11-27", max_wait_ms=30000)
     assert out["data"] == [] and out["meta"]["coverage"]["status"] == "COMPLETE"
     assert service.transport.calls == 0
+    half = service.get_bars("AAPL", "1m", "2024-11-29", "2024-11-30", max_wait_ms=30000)
+    assert len(half["data"]) == 210
+    calls = service.transport.calls
+    service.get_bars("AAPL", "1m", "2024-11-29", "2024-11-30")
+    assert service.transport.calls == calls
     b = service.calendar.bounds(date(2026, 11, 27))
     assert (b.end - b.start).total_seconds() == 210 * 60
 
@@ -57,3 +65,24 @@ def test_06_listing_bounds_and_no_fabrication(service):
         == "listed 2026-06-12, history starts there"
     )
     assert service.resolve_instrument("not in registry")["data"]["status"] == "not_found"
+    first_day = service.get_bars("SPCX", "1d", "2016-01-04", "2026-06-13", max_wait_ms=30000)
+    assert first_day["data"][0]["session_date"] == "2026-06-12"
+
+
+def test_06_private_selected_from_fresh_registry(service):
+    import json
+    from datetime import UTC, datetime
+    from pathlib import Path
+
+    entries = json.loads(Path("config/private_registry.json").read_text())["entries"]
+    current = next(
+        e for e in entries if datetime.fromisoformat(e["valid_until"]) > datetime.now(UTC)
+    )
+    resolved = service.resolve_instrument(current["name"])
+    assert resolved["data"]["status"] == "private_company"
+    assert resolved["data"]["instrument"]["ticker"] is None
+    bars = service.get_bars(current["name"], "1d", "2024-01-01", "2025-01-01")
+    assert (
+        bars["data"]["status"] == "private_company"
+        and bars["meta"]["coverage"]["status"] == "UNAVAILABLE"
+    )

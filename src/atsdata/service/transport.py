@@ -15,7 +15,7 @@ class Transport:
         self.priority = priority
         self.calls = 0
 
-    def __call__(self, provider, method, url, *, params=None, json=None):
+    def __call__(self, provider, method, url, *, params=None, json=None, response_format="json"):
         headers = {}
         params = dict(params or {})
         if provider == "alpaca":
@@ -32,6 +32,8 @@ class Transport:
             headers = {"X-OPENFIGI-APIKEY": os.environ["OPENFIGI_API_KEY"]}
         elif provider == "finnhub":
             params["token"] = os.environ.get("FINNHUB_API_KEY", "")
+        elif provider == "fmp":
+            params["apikey"] = os.environ.get("FMP_API_KEY", "")
         elif provider == "marketaux":
             params["api_token"] = os.environ.get("MARKETAUX_TOKEN", "")
         elif provider == "tiingo":
@@ -49,6 +51,11 @@ class Transport:
                     raise ProviderUnavailable() from None
                 time.sleep(2**attempt + random.random())
                 continue
+            self.control.observed(provider, len(response.content), response.headers)
+            if response.status_code == 404:
+                from atsdata.domain.models import SymbolNotCovered
+
+                raise SymbolNotCovered()
             if response.status_code in (401, 403):
                 raise Unauthorized()
             if response.status_code == 429:
@@ -66,6 +73,9 @@ class Transport:
                 continue
             if response.status_code != 200:
                 raise MalformedResponse(f"HTTP_{response.status_code}")
+            if response_format == "text":
+                self.control.success(provider)
+                return response.text
             try:
                 body = response.json()
             except ValueError:

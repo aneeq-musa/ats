@@ -1,6 +1,12 @@
 services:
   postgres:
     image: postgres:17.7-bookworm
+    command:
+      - postgres
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=mkdir -p /var/lib/postgresql/data/wal_archive && test ! -f /var/lib/postgresql/data/wal_archive/%f && cp %p /var/lib/postgresql/data/wal_archive/%f
     environment:
       POSTGRES_USER: ats
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ats_local}
@@ -14,6 +20,7 @@ services:
       retries: 20
   app:
     build: .
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
     env_file: .env
     environment: &appenv
       DATABASE_URL: postgresql://ats:${POSTGRES_PASSWORD:-ats_local}@postgres:5432/ats
@@ -24,6 +31,7 @@ services:
       postgres: {condition: service_healthy}
   worker:
     build: .
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
     env_file: .env
     environment: *appenv
     command: ["python", "-m", "atsdata.workers.runner"]
@@ -32,6 +40,7 @@ services:
       postgres: {condition: service_healthy}
   gateway:
     build: .
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
     env_file: .env
     environment: *appenv
     command: ["python", "-m", "atsdata.realtime.gateway"]

@@ -1,5 +1,7 @@
 from datetime import UTC, datetime
 
+import duckdb
+
 from atsdata.domain.calculations import subtract
 from atsdata.domain.models import CoverageKey, TimeRange
 from atsdata.stores.postgres.db import connect
@@ -41,6 +43,7 @@ class Ledger:
         fetched_at=None,
         empty_reason=None,
         volatile_until=None,
+        revision=1,
     ):
         # Serialized callers replace only intersecting coverage, preserving both outside fragments.
         old = c.execute(
@@ -55,24 +58,28 @@ class Ledger:
             ]:
                 if lo < hi:
                     c.execute(
-                        """INSERT INTO data_coverage(instrument_id,dataset,timeframe,adjustment,feed,covered,status,provider_id,row_count,fetched_at,empty_reason,quality_grade,volatile_until)
-                      VALUES(%s,%s,%s,%s,%s,tstzrange(%s,%s,'[)'),%s,%s,%s,%s,%s,%s,%s)""",
+                        """INSERT INTO data_coverage(instrument_id,dataset,timeframe,adjustment,feed,covered,status,provider_id,row_count,fetched_at,empty_reason,quality_grade,volatile_until,revision,note)
+                      VALUES(%s,%s,%s,%s,%s,tstzrange(%s,%s,'[)'),%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
                         (
                             *key_values(key),
                             lo,
                             hi,
                             row["status"],
                             row["provider_id"],
-                            row["row_count"],
+                            Ledger.count_rows(c, key, lo, hi)
+                            if key.dataset == "bars"
+                            else row["row_count"],
                             row["fetched_at"],
                             row["empty_reason"],
                             row["quality_grade"],
                             row["volatile_until"],
+                            row["revision"],
+                            row["note"],
                         ),
                     )
         c.execute(
-            """INSERT INTO data_coverage(instrument_id,dataset,timeframe,adjustment,feed,covered,status,provider_id,row_count,fetched_at,empty_reason,quality_grade,volatile_until)
-          VALUES(%s,%s,%s,%s,%s,tstzrange(%s,%s,'[)'),%s,%s,%s,%s,%s,'SINGLE_SOURCE',%s)""",
+            """INSERT INTO data_coverage(instrument_id,dataset,timeframe,adjustment,feed,covered,status,provider_id,row_count,fetched_at,empty_reason,quality_grade,volatile_until,revision)
+          VALUES(%s,%s,%s,%s,%s,tstzrange(%s,%s,'[)'),%s,%s,%s,%s,%s,'SINGLE_SOURCE',%s,%s)""",
             (
                 *key_values(key),
                 window.start,
@@ -83,5 +90,32 @@ class Ledger:
                 fetched_at or datetime.now(UTC),
                 empty_reason,
                 volatile_until,
+                revision,
             ),
         )
+
+    def annotate(self, key, window, note):
+        with connect() as c:
+            c.execute(
+                f"UPDATE data_coverage SET note=%s WHERE {KEY_WHERE} AND covered && tstzrange(%s,%s,'[)')",
+                (note, *key_values(key), window.start, window.end),
+            )
+
+    @staticmethod
+    def count_rows(c, key, start, end):
+        paths = [
+            r["path"]
+            for r in c.execute(
+                "SELECT path FROM bar_files WHERE instrument_id=%s AND timeframe=%s AND feed=%s AND superseded_by IS NULL AND min_ts<%s AND max_ts>=%s",
+                (key.instrument_id, key.timeframe, key.feed, end, start),
+            ).fetchall()
+        ]
+        if not paths:
+            return 0
+        with duckdb.connect() as query:
+            result = query.execute(
+                "SELECT count(DISTINCT ts) FROM read_parquet(?,hive_partitioning=false,union_by_name=true) WHERE ts>=? AND ts<?",
+                (paths, start, end),
+            ).fetchone()
+            assert result is not None
+            return result[0]

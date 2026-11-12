@@ -17,3 +17,10 @@ def test_unregistered_temp_is_invisible_and_checksum_detects_damage(service):
 
     Path(service.store.verify()[0]["path"]).write_bytes(b"corrupt")
     assert not service.store.verify()[0]["valid"]
+
+
+def test_data_version_stable_across_vendor_then_store(service):
+    args = ("AAPL", "1m", "2024-04-01T09:30", "2024-04-01T09:51")
+    first = service.get_bars(*args, max_wait_ms=30000)
+    second = service.get_bars(*args)
+    assert first["meta"]["data_version"] == second["meta"]["data_version"]

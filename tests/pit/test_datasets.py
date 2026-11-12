@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import yaml
@@ -12,7 +12,11 @@ def test_05_day_before_filing_excludes_filing(service):
     facts, _, _, _ = e.fundamentals("320193")
     i, _ = service.instrument("AAPL")
     service.records.save(i["instrument_id"], "fundamentals", "sec_edgar", facts)
-    cutoff = "2026-11-01T23:59:59+00:00"
+    filing = max((f for f in facts if f["form"] == "10-Q"), key=lambda f: f["available_at"])
+    accepted = datetime.fromisoformat(filing["available_at"].replace("Z", "+00:00"))
+    cutoff = (
+        accepted.replace(hour=23, minute=59, second=59, microsecond=0) - timedelta(days=1)
+    ).isoformat()
     out = service.get_fundamentals("AAPL", as_of=cutoff)
     assert out["data"]
     assert all(
@@ -20,7 +24,7 @@ def test_05_day_before_filing_excludes_filing(service):
         <= datetime.fromisoformat(cutoff)
         for r in out["data"]
     )
-    assert not any(r["accession"] == "0000320193-26-000026" for r in out["data"])
+    assert not any(r["accession"] == filing["accession"] for r in out["data"])
 
 
 def test_all_revisable_datasets_exclude_future_and_retain_restatement(service):
@@ -37,3 +41,22 @@ def test_all_revisable_datasets_exclude_future_and_retain_restatement(service):
         old = service.records.read(i["instrument_id"], dataset, datetime(2024, 2, 15, tzinfo=UTC))
         new = service.records.read(i["instrument_id"], dataset, datetime(2024, 3, 15, tzinfo=UTC))
         assert old[0]["payload"]["value"] == 1 and new[0]["payload"]["value"] == 2
+
+
+def test_reference_context_never_leaks_later_observations(service):
+    from atsdata.stores.postgres.instruments import Instruments
+
+    repo = Instruments()
+    instrument = repo.search("AAPL")[0]
+    instrument.sector = "Future sector"
+    instrument.context_history = [
+        {
+            "available_at": "2026-11-12T20:00:00+00:00",
+            "fields": {"sector": "Future sector"},
+            "provider": "fmp",
+        }
+    ]
+    repo.save(instrument, [])
+    old = service.get_reference("AAPL", as_of="2026-11-12T19:00:00Z")
+    assert old["data"]["instrument"]["sector"] is None
+    assert "context_history" not in old["data"]["instrument"]

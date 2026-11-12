@@ -5,7 +5,8 @@ import os
 from datetime import UTC, datetime, timedelta
 
 from atsdata.domain.models import CoverageKey, TimeRange
-from atsdata.providers.alpaca_stream import AlpacaStream, canonical_tick
+from atsdata.domain.ticks import canonical_tick
+from atsdata.providers.alpaca_stream import AlpacaStream
 from atsdata.realtime.aggregator import MinuteAggregator
 from atsdata.realtime.bus import EventBus
 from atsdata.realtime.reconciler import patch_disconnect
@@ -29,7 +30,9 @@ async def run():
         while True:
             desired = []
             try:
+                service.transport.control.license("alpaca")
                 await stream.connect()
+                live.gateway_update(True, reconnect=disconnected is not None)
                 if disconnected:
                     now = datetime.now(UTC)
                     refs = [{"instrument_id": r["instrument_id"]} for r in live.desired()]
@@ -39,6 +42,7 @@ async def run():
                 delay = 1
                 while True:
                     desired = live.desired()
+                    live.gateway_update(True, dropped=bus.dropped)
                     symbol_refs = {r["symbol"]: r["instrument_id"] for r in desired}
                     target = {
                         ch: {r["symbol"] for r in desired if r["channel"] == ch} for ch in active
@@ -58,12 +62,23 @@ async def run():
                     for raw in messages:
                         if raw.get("T") == "error":
                             raise RuntimeError("UPSTREAM_STREAM_ERROR")
-                        if raw.get("T") not in ("t", "q") or raw.get("S") not in symbol_refs:
+                        if raw.get("T") not in ("t", "q"):
+                            if raw.get("T") not in ("success", "subscription"):
+                                service.records.quarantine(
+                                    "stream",
+                                    symbol_refs.get(raw.get("S"), "UNRESOLVED"),
+                                    "alpaca",
+                                    raw,
+                                    "UNVERIFIED_STREAM_MESSAGE",
+                                )
+                            continue
+                        if raw.get("S") not in symbol_refs:
                             continue
                         kind = "trades" if raw["T"] == "t" else "quotes"
                         sid = symbol_refs[raw["S"]]
                         tick = canonical_tick(raw, kind, sid)
                         await bus.publish("ticks." + sid, tick)
+                        live.publish(kind, tick)
                         if kind == "quotes":
                             live.save_quote(sid, tick)
                         else:
@@ -75,6 +90,10 @@ async def run():
                                         "bars.1m." + sid,
                                         dict(bar.model_dump(mode="json"), is_final=False),
                                     )
+                    if messages:
+                        live.gateway_update(
+                            True, messages=len(messages), last_event=now, dropped=bus.dropped
+                        )
                     for bar in aggregate.ready(now):
                         await bus.publish(
                             "bars.1m." + bar.instrument_id,
@@ -92,8 +111,14 @@ async def run():
                             "alpaca",
                             volatile_until=now + timedelta(minutes=20),
                         )
-            except (Exception,):
-                disconnected = disconnected or datetime.now(UTC)
+                        live.publish("bars_1m", dict(bar.model_dump(mode="json"), is_final=True))
+            except Exception as exc:
+                live.gateway_update(
+                    False, reconnect=True, dropped=bus.dropped, error_code=type(exc).__name__
+                )
+                disconnected = disconnected or (datetime.now(UTC) - timedelta(minutes=1)).replace(
+                    second=0, microsecond=0
+                )
                 await stream.close()
                 await asyncio.sleep(delay)
                 delay = min(delay * 2, 30)

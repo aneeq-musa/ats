@@ -60,7 +60,7 @@ class ParquetStore:
                     ("bars", key.instrument_id, Jsonb(b.model_dump(mode="json")), reason, provider),
                 )
             revision = c.execute(
-                "SELECT COALESCE(max(revision),0)+1 AS n FROM data_coverage WHERE instrument_id=%s AND timeframe=%s AND feed=%s",
+                "INSERT INTO bar_revisions(instrument_id,timeframe,feed,revision) VALUES(%s,%s,%s,1) ON CONFLICT(instrument_id,timeframe,feed) DO UPDATE SET revision=bar_revisions.revision+1 RETURNING revision AS n",
                 (key.instrument_id, key.timeframe, key.feed),
             ).fetchone()["n"]
             now = datetime.now(UTC)
@@ -112,13 +112,19 @@ class ParquetStore:
                 c,
                 key,
                 window,
-                "EMPTY_CONFIRMED" if empty_reason else status,
+                "EMPTY_CONFIRMED" if empty_reason and status != "PARTIAL" else status,
                 provider,
                 len(good),
                 now,
                 empty_reason,
                 volatile_until,
+                revision=revision,
             )
+            if good and all(b.source_kind == "LIVE_AGG" for b in good):
+                c.execute(
+                    "UPDATE data_coverage SET quality_grade='UNVERIFIED' WHERE instrument_id=%s AND dataset='bars' AND timeframe=%s AND feed=%s AND covered=tstzrange(%s,%s,'[)')",
+                    (key.instrument_id, key.timeframe, key.feed, window.start, window.end),
+                )
         return len(good)
 
     def read(self, key: CoverageKey, start: datetime, end: datetime, as_of: datetime | None = None):
@@ -134,7 +140,7 @@ class ParquetStore:
         with duckdb.connect() as d:
             result = d.execute(
                 """SELECT * EXCLUDE(rank) FROM (
-              SELECT *,row_number() OVER(PARTITION BY ts ORDER BY revision DESC,ingested_at DESC) AS rank
+              SELECT *,row_number() OVER(PARTITION BY ts ORDER BY (source_kind='HISTORICAL') DESC,revision DESC,ingested_at DESC) AS rank
               FROM read_parquet(?,hive_partitioning=false,union_by_name=true)
               WHERE ts>=? AND ts<? AND ingested_at<=?) WHERE rank=1 ORDER BY ts""",
                 (paths, start, end, as_of or datetime.max.replace(tzinfo=UTC)),

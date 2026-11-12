@@ -1,10 +1,19 @@
 from psycopg.types.json import Jsonb
 
+from atsdata.ports.context import request_context
 from atsdata.stores.postgres.db import connect
 
 
 class PostgresQueue:
     def enqueue(self, kind: str, priority: int, dedupe_key: str, payload: dict) -> int:
+        context = request_context.get()
+        if context:
+            payload = dict(
+                payload,
+                _context={
+                    k: context[k] for k in ("consumer", "request_id", "operation") if k in context
+                },
+            )
         with connect() as conn:
             conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,0))", (dedupe_key,))
             existing = conn.execute(
@@ -32,15 +41,30 @@ class PostgresQueue:
         with connect() as conn:
             conn.execute("UPDATE jobs SET state='DONE',updated_at=now() WHERE id=%s", (job_id,))
 
-    def fail(self, job_id: int, code: str, delay: float = 2):
+    def fail(self, job_id: int, code: str, delay: float = 2, terminal: bool = False):
         with connect() as conn:
             conn.execute(
-                """UPDATE jobs SET state=CASE WHEN attempts>=max_attempts THEN 'FAILED' ELSE 'QUEUED' END,
+                """UPDATE jobs SET state=CASE WHEN %s OR attempts>=max_attempts THEN 'FAILED' ELSE 'QUEUED' END,
               error=%s,run_after=now()+%s*interval '1 second',updated_at=now() WHERE id=%s""",
-                (code, delay, job_id),
+                (terminal, code, delay, job_id),
             )
 
     def reap(self):
         with connect() as conn:
             conn.execute("""UPDATE jobs SET state='QUEUED',locked_by=NULL,locked_at=NULL
               WHERE state='RUNNING' AND locked_at<now()-interval '5 minutes'""")
+
+    def status(self, job_id):
+        with connect() as c:
+            row = c.execute(
+                "SELECT id,kind,priority,state,attempts,progress,error,created_at,updated_at FROM jobs WHERE id=%s",
+                (job_id,),
+            ).fetchone()
+        return row
+
+    def for_instrument(self, sid):
+        with connect() as c:
+            return c.execute(
+                "SELECT id,kind,priority,state,progress,error FROM jobs WHERE payload->>'instrument'=%s ORDER BY id",
+                (sid,),
+            ).fetchall()

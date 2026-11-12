@@ -22,7 +22,8 @@ def article(provider, row):
         vendor_article_id=str(row["id"]),
         published_at=ts,
         event_time=ts,
-        available_at=row.get("available_at", ts),
+        available_at=row.get("available_at", datetime.now(UTC).isoformat()),
+        available_at_quality="VENDOR_VERSION_TIME" if row.get("available_at") else "OBSERVED",
         language=row.get("language", "en"),
     )
 
@@ -198,7 +199,8 @@ class Marketaux:
                         score=score,
                         provider=self.id,
                         event_time=row["published_at"],
-                        available_at=row["published_at"],
+                        available_at=datetime.now(UTC).isoformat(),
+                        available_at_quality="OBSERVED",
                         computed_at=datetime.now(UTC).isoformat(),
                     )
                 )
