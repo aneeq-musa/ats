@@ -13,7 +13,7 @@ ats = "atsdata.tools.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 [tool.pytest.ini_options]
-pythonpath = ["src"]
+pythonpath = ["src", "tests/contract"]
 testpaths = ["tests"]
 markers = ["integration: requires Postgres", "live: calls real free vendor endpoints"]
 [tool.ruff]

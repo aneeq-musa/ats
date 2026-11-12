@@ -1,0 +1,293 @@
+{
+  "status": 200,
+  "body": {
+    "meta": {
+      "found": 18,
+      "returned": 3,
+      "limit": 3,
+      "page": 1
+    },
+    "data": [
+      {
+        "uuid": "1ac70fbc-1750-4cdd-ab16-2cbfa1c7be5d",
+        "title": "Oura Buys Counsel Health for $625 Million",
+        "description": "Oura is buying the A.I. primary care start-up Counsel Health for $625 million in cash. What the deal means for members, and what critics say.",
+        "keywords": "",
+        "snippet": "Set Trending Topics as a preferred source on Google.\n\nThe ring on your finger is getting a doctor\u2019s office to go with it: The smart ring maker Oura is buying ...",
+        "url": "https://www.trendingtopics.eu/oura-buys-counsel-health-625-million/",
+        "image_url": "https://www.trendingtopics.eu/wp-content/uploads/2026/09/16-Oura-Ring-Lifestyle-scaled-social.jpg",
+        "language": "de",
+        "published_at": "2026-11-10T19:46:14.000000Z",
+        "source": "trendingtopics.at",
+        "relevance_score": null,
+        "entities": [
+          {
+            "symbol": "AAPL",
+            "name": "Apple Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "us",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 7.154937,
+            "sentiment_score": null,
+            "highlights": [
+              {
+                "highlight": "In rings, Oura competes with Samsung\u2019s[+160 characters]",
+                "sentiment": 0.7893,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "OpenAI has launched ChatGPT Health, a de[+274 characters]",
+                "sentiment": 0.7893,
+                "highlighted_in": "main_text"
+              }
+            ]
+          }
+        ],
+        "similar": []
+      },
+      {
+        "uuid": "259a89c0-1954-480b-8486-c4d3ef67a8c8",
+        "title": "Oura kauft Counsel Health um 625 Mio. Dollar",
+        "description": "Oura kauft das KI-Gesundheits-Startup Counsel Health um 625 Millionen Dollar in bar. Was der Deal f\u00fcr Mitglieder bedeutet und was Kritiker:innen sagen.",
+        "keywords": "",
+        "snippet": "Trending Topics auf Google als bevorzugte Nachrichtenquelle festlegen.\n\nDer Ring am Finger bekommt eine Arztpraxis dazu: Der Smart-Ring-Hersteller Oura kauft da...",
+        "url": "https://www.trendingtopics.eu/oura-kauft-counsel-health-625-millionen-dollar/",
+        "image_url": "https://www.trendingtopics.eu/wp-content/uploads/2026/09/16-Oura-Ring-Lifestyle-scaled-social.jpg",
+        "language": "de",
+        "published_at": "2026-11-10T19:46:13.000000Z",
+        "source": "trendingtopics.at",
+        "relevance_score": null,
+        "entities": [
+          {
+            "symbol": "AAPL",
+            "name": "Apple Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "us",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 7.154937,
+            "sentiment_score": null,
+            "highlights": [
+              {
+                "highlight": "Bei den Ringen konkurriert Oura mit dem [+164 characters]",
+                "sentiment": 0.7893,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "OpenAI hat mit ChatGPT Health einen eige[+264 characters]",
+                "sentiment": 0.7893,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "GOOGL",
+            "name": "Alphabet Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "us",
+            "type": "equity",
+            "industry": "Communication Services",
+            "match_score": 8.848833,
+            "sentiment_score": null,
+            "highlights": [
+              {
+                "highlight": "Angef\u00fchrt wurde diese von Andreessen Ho[+151 characters]",
+                "sentiment": 0.7893,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Angef\u00fchrt wurde diese von Andreessen Ho[+191 characters]",
+                "sentiment": 0.7893,
+                "highlighted_in": "main_text"
+              }
+            ]
+          }
+        ],
+        "similar": []
+      },
+      {
+        "uuid": "82edd629-0572-4029-bb5a-f61676e19d96",
+        "title": "Apple\u2019s Dividend Is Tiny, but its Business Advantage is Massive",
+        "description": "We just covered the 10 Best Tech Stocks That Pay Dividends and Apple Inc. (NASDAQ:AAPL) ranks 7th on our list.",
+        "keywords": "",
+        "snippet": "We just covered the 10 Best Tech Stocks That Pay Dividends and Apple Inc. (NASDAQ:AAPL) ranks 7th on our list.\n\nThe idea that technology companies don\u2019t pay d...",
+        "url": "https://www.insidermonkey.com/news/apples-dividend-is-tiny-but-its-business-advantage-is-massive-1863975/",
+        "image_url": "https://d2gr5kl7dt2z3t.cloudfront.net/blog/wp-content/uploads/2023/09/13040841/AAPL-imagemaker-1694592519294.jpg",
+        "language": "en",
+        "published_at": "2026-11-10T19:29:39.000000Z",
+        "source": "insidermonkey.com",
+        "relevance_score": null,
+        "entities": [
+          {
+            "symbol": "AAPL.BA",
+            "name": "Apple Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "ar",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 18.62593,
+            "sentiment_score": 0.7893,
+            "highlights": [
+              {
+                "highlight": "We just covered the 10 Best Tech Stocks [+251 characters]",
+                "sentiment": 0.7893,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AAPLD.BA",
+            "name": "APPLE INC",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "ar",
+            "type": "equity",
+            "industry": "N/A",
+            "match_score": 18.62593,
+            "sentiment_score": 0.7893,
+            "highlights": [
+              {
+                "highlight": "We just covered the 10 Best Tech Stocks [+251 characters]",
+                "sentiment": 0.7893,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AAPLC.BA",
+            "name": "APPLE INC",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "ar",
+            "type": "equity",
+            "industry": "N/A",
+            "match_score": 18.62593,
+            "sentiment_score": 0.7893,
+            "highlights": [
+              {
+                "highlight": "We just covered the 10 Best Tech Stocks [+251 characters]",
+                "sentiment": 0.7893,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AAPLCL.SN",
+            "name": "APPLE INC",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "cl",
+            "type": "equity",
+            "industry": "N/A",
+            "match_score": 18.625904,
+            "sentiment_score": 0.7893,
+            "highlights": [
+              {
+                "highlight": "We just covered the 10 Best Tech Stocks [+251 characters]",
+                "sentiment": 0.7893,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AAPL.SN",
+            "name": "Apple Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "cl",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 18.625904,
+            "sentiment_score": 0.7893,
+            "highlights": [
+              {
+                "highlight": "We just covered the 10 Best Tech Stocks [+251 characters]",
+                "sentiment": 0.7893,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AAPL.NE",
+            "name": "Apple Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "ca",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 18.62579,
+            "sentiment_score": 0.7893,
+            "highlights": [
+              {
+                "highlight": "We just covered the 10 Best Tech Stocks [+251 characters]",
+                "sentiment": 0.7893,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AAPL",
+            "name": "Apple Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "us",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 31.920334,
+            "sentiment_score": 0.7893,
+            "highlights": [
+              {
+                "highlight": "We just covered the 10 Best Tech Stocks [+260 characters]",
+                "sentiment": 0.7893,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "APC.DE",
+            "name": "Apple Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "de",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 18.625805,
+            "sentiment_score": 0.7893,
+            "highlights": [
+              {
+                "highlight": "We just covered the 10 Best Tech Stocks [+251 characters]",
+                "sentiment": 0.7893,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AAPL.MX",
+            "name": "Apple Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "mx",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 18.625793,
+            "sentiment_score": 0.7893,
+            "highlights": [
+              {
+                "highlight": "We just covered the 10 Best Tech Stocks [+251 characters]",
+                "sentiment": 0.7893,
+                "highlighted_in": "main_text"
+              }
+            ]
+          }
+        ],
+        "similar": []
+      }
+    ]
+  },
+  "fetched_at": "2026-11-12T20:11:38.063307+00:00"
+}

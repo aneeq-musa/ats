@@ -1,0 +1,10 @@
+{
+  "status": 400,
+  "body": {
+    "error": {
+      "code": "malformed_parameters",
+      "message": "The published_before, published_after parameter(s) are incorrectly formatted."
+    }
+  },
+  "fetched_at": "2026-11-12T20:11:35.900468+00:00"
+}

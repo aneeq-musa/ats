@@ -154,6 +154,17 @@ class DataService:
                 )
             )
         if depth != "minimal":
+            for dataset in ("fundamentals", "earnings", "news", "sentiment"):
+                if include and dataset not in include:
+                    continue
+                jobs.append(
+                    self.queue.enqueue(
+                        "content",
+                        2,
+                        f"content:{i['instrument_id']}:{dataset}",
+                        {"instrument": i["instrument_id"], "dataset": dataset},
+                    )
+                )
             for chunk in reversed(
                 list(monthly_chunks(parse_time(start.isoformat(), i["timezone"]), now))
             ):
@@ -476,3 +487,85 @@ class DataService:
             provenance=reference["meta"]["provenance"] + status["meta"]["provenance"],
             status="PENDING",
         )
+
+    def get_fundamentals(self, instrument, as_of=None, concepts=None, period=None, **kwargs):
+        return self._content(
+            instrument, "fundamentals", as_of=as_of, concepts=concepts, period=period
+        )
+
+    def get_earnings(self, instrument, start=None, end=None, as_of=None, **kwargs):
+        return self._content(instrument, "earnings", start=start, end=end, as_of=as_of)
+
+    def get_news(
+        self, instrument, start=None, end=None, as_of=None, limit=50, min_relevance=None, **kwargs
+    ):
+        out = self._content(instrument, "news", start=start, end=end, as_of=as_of)
+        # Retain all contributing providers on duplicate items.
+        seen: dict[str, dict] = {}
+        for row in sorted(out["data"], key=lambda r: r.get("published_at", ""), reverse=True):
+            key = row["natural_key"]
+            if key in seen:
+                seen[key].setdefault("contributing_providers", [seen[key]["provider"]]).append(
+                    row["provider"]
+                )
+            else:
+                seen[key] = row
+        out["data"] = list(seen.values())[: min(limit, 100)]
+        return out
+
+    def get_sentiment(
+        self,
+        instrument,
+        start=None,
+        end=None,
+        as_of=None,
+        scorer="marketaux",
+        granularity=None,
+        **kwargs,
+    ):
+        if scorer != "marketaux":
+            raise ValueError("only marketaux vendor sentiment is configured")
+        out = self._content(instrument, "sentiment", start=start, end=end, as_of=as_of)
+        out["meta"]["coverage"]["status"] = "LIMITED"
+        out["meta"]["warnings"].append(
+            {
+                "code": "VENDOR_SENTIMENT_ONLY",
+                "message": "Marketaux only; free history depth unverified; at most 3 articles per fetch",
+            }
+        )
+        return out
+
+    def _content(self, instrument, dataset, **params):
+        i, result = self.instrument(instrument)
+        if not i:
+            return self.envelope(
+                [],
+                status="UNAVAILABLE",
+                warnings=[{"code": result["status"], "message": "Instrument did not resolve"}],
+            )
+        if dataset in ("fundamentals", "earnings") and i["instrument_type"] == "ETF":
+            return self.envelope(
+                {"status": "NOT_APPLICABLE"},
+                i,
+                status="LIMITED",
+                provenance=[self.provenance(i["source"], "reference", fetched_at=i["fetched_at"])],
+            )
+        out = self.dataset(instrument, dataset, **params)
+        if dataset == "fundamentals" and params.get("concepts"):
+            out["data"] = [r for r in out["data"] if r["concept"] in params["concepts"]]
+        if not out["data"]:
+            job = self.queue.enqueue(
+                "content",
+                2,
+                f"content:{i['instrument_id']}:{dataset}",
+                {"instrument": i["instrument_id"], "dataset": dataset},
+            )
+            out["meta"]["coverage"].update(status="PENDING", job_ids=[job])
+        if dataset == "earnings":
+            out["meta"]["warnings"].append(
+                {
+                    "code": "LATEST_ONLY_ESTIMATES",
+                    "message": "Finnhub estimates are observed snapshots; SEC release timestamps are acceptance upper bounds",
+                }
+            )
+        return out

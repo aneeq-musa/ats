@@ -19,6 +19,10 @@ def handle(service, job):
             i["ticker"], date.fromisoformat(p["start"][:10]), date.fromisoformat(p["end"][:10])
         )
         service.records.save(i["instrument_id"], "corp_actions", "alpaca", rows)
+    elif job["kind"] == "content":
+        from atsdata.workers.content import ingest
+
+        ingest(service, p["instrument"], p["dataset"])
     else:
         raise ValueError("UNKNOWN_JOB_KIND")
 

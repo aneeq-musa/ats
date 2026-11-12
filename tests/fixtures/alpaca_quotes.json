@@ -1,0 +1,36 @@
+{
+  "status": 200,
+  "body": {
+    "next_page_token": "QUFQTHwxNzExOTc4MjAwMDAxOTcxNzMxfEt8MTcxLjExfDF8UHwxNzEuMTV8MXxS",
+    "quotes": [
+      {
+        "ap": 171.15,
+        "as": 1,
+        "ax": "Q",
+        "bp": 171.09,
+        "bs": 19,
+        "bx": "Q",
+        "c": [
+          "R"
+        ],
+        "t": "2024-04-01T13:30:00.001805094Z",
+        "z": "C"
+      },
+      {
+        "ap": 171.15,
+        "as": 1,
+        "ax": "P",
+        "bp": 171.09,
+        "bs": 20,
+        "bx": "Q",
+        "c": [
+          "R"
+        ],
+        "t": "2024-04-01T13:30:00.001971464Z",
+        "z": "C"
+      }
+    ],
+    "symbol": "AAPL"
+  },
+  "fetched_at": "2026-11-12T20:12:23.480814+00:00"
+}

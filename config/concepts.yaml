@@ -1,0 +1,10 @@
+version: 1
+# Every tag below was observed in the recorded AAPL companyfacts response.
+concepts:
+  revenue: [Revenues, RevenueFromContractWithCustomerExcludingAssessedTax]
+  net_income: [NetIncomeLoss]
+  eps_diluted: [EarningsPerShareDiluted]
+  total_assets: [Assets]
+  operating_cash_flow: [NetCashProvidedByUsedInOperatingActivities]
+  equity: [StockholdersEquity]
+  cash: [CashAndCashEquivalentsAtCarryingValue]
