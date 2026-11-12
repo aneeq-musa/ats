@@ -3,6 +3,7 @@
 import os
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -77,7 +78,7 @@ def create_service(priority=1):
             resolver.enrich_figi(symbol, mapped, datetime.now(UTC))
         resolver.apply_reference_events(events)
 
-    return DataService(
+    service: Any = DataService(
         resolver,
         calendar,
         Ledger(),
@@ -91,3 +92,20 @@ def create_service(priority=1):
         enrich,
         singleflight,
     )
+
+    from atsdata.providers.alpaca_stream import canonical_tick
+    from atsdata.stores.postgres.live import LiveState
+
+    service.live = LiveState()
+
+    def quote_fetch(i):
+        body = transport(
+            "alpaca",
+            "GET",
+            f"https://data.alpaca.markets/v2/stocks/{i['ticker']}/quotes/latest",
+            params={"feed": "iex"},
+        )
+        return canonical_tick(body["quote"], "quotes", i["instrument_id"])
+
+    service.quote_fetch = quote_fetch
+    return service

@@ -188,7 +188,7 @@ class DataService:
             # Recheck under shared single-flight lock after another caller might have filled it.
             if not self.ledger.missing(key, window.start, window.end):
                 return
-            provider = self.bars
+            provider = self.bars.for_feed(key.feed) if hasattr(self.bars, "for_feed") else self.bars
             rows = provider.fetch_bars(
                 i["ticker"], i["instrument_id"], key.timeframe, window.start, window.end
             )
@@ -261,7 +261,7 @@ class DataService:
         warnings = []
         jobs = []
         calls_before = self.transport.calls if self.transport else 0
-        if feed != self.bars.feed and missing:
+        if feed not in ("SIP", "IEX") and feed != self.bars.feed and missing:
             warnings.append(
                 {
                     "code": "FEED_UNAVAILABLE",
@@ -569,3 +569,62 @@ class DataService:
                 }
             )
         return out
+
+    def subscribe(self, instruments, channels=None, consumer="local", **kwargs):
+        if not hasattr(self, "live"):
+            return self.envelope({"status": "UNAVAILABLE"}, status="UNAVAILABLE")
+        refs = []
+        for query in instruments:
+            i, _ = self.instrument(query)
+            if i:
+                refs.append(i)
+        result = self.live.subscribe(
+            consumer,
+            refs,
+            channels or ["trades"],
+            self.config["providers"]["alpaca"]["limits"]["ws_symbols"],
+        )
+        return self.envelope(
+            result,
+            provenance=[
+                self.provenance(
+                    "alpaca", "live", "IEX", datetime.now(UTC).isoformat(), "VENDOR_NOW"
+                )
+            ],
+            warnings=[
+                {
+                    "code": "IEX_ONLY_VOLUME",
+                    "message": "IEX exchange only; renew the five-minute lease to remain subscribed",
+                }
+            ],
+            status="LIMITED" if result["status"] == "LIVE_LIMIT_REACHED" else "COMPLETE",
+        )
+
+    def get_quote(self, instrument, **kwargs):
+        i, result = self.instrument(instrument)
+        if not i:
+            return self.envelope(result, status="UNAVAILABLE")
+        cached = self.live.quote(i["instrument_id"]) if hasattr(self, "live") else None
+        now = datetime.now(UTC)
+        if cached and (now - cached["updated_at"]).total_seconds() < 2:
+            quote = cached["payload"]
+            fetched = cached["updated_at"]
+            served = "STORE"
+        else:
+            if not hasattr(self, "quote_fetch"):
+                return self.envelope([], i, status="UNAVAILABLE")
+            quote = self.quote_fetch(i)
+            fetched = now
+            served = "VENDOR_NOW"
+            if hasattr(self, "live"):
+                self.live.save_quote(i["instrument_id"], quote)
+        quote["age_ms"] = max(0, (now - datetime.fromisoformat(quote["ts"])).total_seconds() * 1000)
+        quote["delayed"] = False
+        return self.envelope(
+            quote,
+            i,
+            provenance=[self.provenance("alpaca", "quotes", "IEX", fetched.isoformat(), served)],
+            warnings=[
+                {"code": "IEX_ONLY_VOLUME", "message": "IEX exchange quote; not consolidated NBBO"}
+            ],
+        )

@@ -13,6 +13,13 @@ class AlpacaBars:
         self.calendar = calendar
         self._limits = limits
 
+    def for_feed(self, feed):
+        if feed not in ("SIP", "IEX"):
+            raise ValueError("FEED_UNAVAILABLE")
+        adapter = AlpacaBars(self.transport, self.calendar, self._limits)
+        adapter.feed = feed
+        return adapter
+
     def limits(self):
         return {
             **self._limits,
