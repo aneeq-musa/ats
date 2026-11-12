@@ -1,0 +1,7 @@
+requests
+exchange_calendars
+pandas
+pyarrow
+duckdb
+websockets
+databento

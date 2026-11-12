@@ -1,0 +1,12 @@
+event_type,symbol,date,expected_fact,source,status
+split,AAPL,2020-08-31,ex-date 2020-08-31 ratio 4-for-1 (record 2020-08-24 payable 2020-08-28),Alpaca /v1/corporate-actions (T-4); Apple 8-K not yet read,verified-one-source
+reverse_split,GE,2021-08-02,1-for-8; Certificate of Amendment effective 2021-07-30; split-adjusted trading begins 2021-08-02,GE 8-K dated 2021-07-30: https://www.sec.gov/Archives/edgar/data/40545/000120677421001925/ge3936671-8k.htm,verified-primary
+special_dividend,COST,2023-12-27,$15 special cash dividend; declared 2023-12-13; record 2023-12-28; payable 2024-01-12; ex-date not stated in filing,Costco 8-K: https://www.sec.gov/Archives/edgar/data/909832/000090983223000062/cost-20231213.htm,verified-primary (ex-date from vendors)
+spin_off,GE/GEHC,2023-01-04,1 GEHC per 3 GE; record 2022-12-16; distribution expected 2023-01-03 5pm ET; regular-way GEHC expected 2023-01-04,GE HealthCare 8-K: https://www.sec.gov/Archives/edgar/data/1932393/000119312522301053/d432941d8k.htm,verified-primary (dates stated as expected)
+ticker_change,FB/META,2022-06-09,Class A FB -> META on Nasdaq before open 2022-06-09; CUSIP unchanged,Meta 8-K dated 2022-05-31: https://www.sec.gov/Archives/edgar/data/1326801/000132680122000070/fb-20220531.htm,verified-primary
+delisting,BBBY,2023-05-03,Nasdaq notice 2023-04-24 (rules 5101 5110(b) IM-5101-1); trading suspended at opening 2023-05-03; no appeal,BBBY 8-K dated 2023-04-25: https://www.sec.gov/Archives/edgar/data/886158/000119312523115523/d89202d8k.htm,verified-primary
+halt,SPY,2020-03-09,Level 1 MWCB halt triggered 09:34:13 ET; reopening auctions 09:49:13 ET,SRO MWCB Working Group report (SEC file 34-92428-ex3 p.5): https://www.sec.gov/files/rules/sro/nyse/2021/34-92428-ex3.pdf,verified-primary
+dst_week,SPY,2026-03-09,DST starts 2026-03-08 (second Sunday of March) so 09:30 ET = 13:30Z from 2026-03-09; ends 2026-11-01 so 14:30Z from 2026-11-02,15 U.S.C. 260a: https://www.law.cornell.edu/uscode/text/15/260a,verified-primary
+ipo,SPCX,2026-06-12,first trading day on Nasdaq,spec 4.7; Finnhub profile2 and FMP ipoDate both 2026-06-12 (measured 2026-11-12),verified
+early_close,NYSE,2026-11-27,13:00 ET close,NYSE holiday and trading hours page (spec 4.5); exchange_calendars matched (T-11),verified
+early_close,NYSE,2026-12-24,13:00 ET close,NYSE holiday and trading hours page (spec 4.5); exchange_calendars matched (T-11),verified

@@ -1,0 +1,21 @@
+{
+  "status": 200,
+  "body": [
+    {
+      "data": [
+        {
+          "figi": "BBG000BDTBL9",
+          "name": "SS SPDR S&P 500 ETF TRUST-US",
+          "ticker": "SPY",
+          "exchCode": "US",
+          "compositeFIGI": "BBG000BDTBL9",
+          "securityType": "ETP",
+          "marketSector": "Equity",
+          "shareClassFIGI": "BBG001S72SM3",
+          "securityType2": "Mutual Fund",
+          "securityDescription": "SPY"
+        }
+      ]
+    }
+  ]
+}

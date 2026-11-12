@@ -1,0 +1,44 @@
+services:
+  postgres:
+    image: postgres:17.7-bookworm
+    environment:
+      POSTGRES_USER: ats
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ats_local}
+      POSTGRES_DB: ats
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ats"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  app:
+    build: .
+    env_file: .env
+    environment: &appenv
+      DATABASE_URL: postgresql://ats:${POSTGRES_PASSWORD:-ats_local}@postgres:5432/ats
+      PARQUET_ROOT: /data/parquet
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["./data/parquet:/data/parquet"]
+    depends_on:
+      postgres: {condition: service_healthy}
+  worker:
+    build: .
+    env_file: .env
+    environment: *appenv
+    command: ["python", "-m", "atsdata.workers.runner"]
+    volumes: ["./data/parquet:/data/parquet"]
+    depends_on:
+      postgres: {condition: service_healthy}
+  gateway:
+    build: .
+    env_file: .env
+    environment: *appenv
+    command: ["python", "-m", "atsdata.realtime.gateway"]
+    deploy:
+      replicas: 1
+    volumes: ["./data/parquet:/data/parquet"]
+    depends_on:
+      postgres: {condition: service_healthy}
+volumes:
+  pgdata:

@@ -1,0 +1,40 @@
+providers:
+  alpaca:
+    label: Alpaca
+    enabled: true
+    license_class: PERSONAL
+    license_verified_on: null
+    verified_on: '2026-11-12'
+    feed: SIP
+    capabilities: [bars, ticks, stream, news, corporate_actions, reference]
+    history_start: '2016-01-04'
+    cost_model: free internal development plan
+    limits: {requests_per_min: 180, max_bars_per_page: 10000, ws_symbols: 30, min_delay_minutes: 15}
+    budget: {daily_calls: 10000, monthly_cost_usd: 0}
+  sec_edgar:
+    label: SEC EDGAR
+    enabled: true
+    license_class: INTERNAL
+    license_verified_on: null
+    verified_on: '2026-11-12'
+    feed: UNKNOWN
+    capabilities: [reference, fundamentals, earnings, filings]
+    history_start: null
+    cost_model: free public API
+    limits: {requests_per_min: 240}
+    budget: {daily_calls: 10000, monthly_cost_usd: 0}
+  openfigi:
+    label: OpenFIGI
+    enabled: true
+    license_class: INTERNAL
+    license_verified_on: null
+    verified_on: '2026-11-12'
+    feed: UNKNOWN
+    capabilities: [reference]
+    history_start: null
+    cost_model: free API
+    limits: {requests_per_min: 20}
+    budget: {daily_calls: 1000, monthly_cost_usd: 0}
+routing:
+  bars: {primary: alpaca, fallback: []}
+  reference: {primary: sec_edgar, enrich: [alpaca, openfigi]}

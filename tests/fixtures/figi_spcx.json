@@ -1,0 +1,21 @@
+{
+  "status": 200,
+  "body": [
+    {
+      "data": [
+        {
+          "figi": "BBG000NQF3Z5",
+          "name": "SPACE EXPLORATION TECHN-CL A",
+          "ticker": "SPCX",
+          "exchCode": "US",
+          "compositeFIGI": "BBG000NQF3Z5",
+          "securityType": "Common Stock",
+          "marketSector": "Equity",
+          "shareClassFIGI": "BBG001SQPN65",
+          "securityType2": "Common Stock",
+          "securityDescription": "SPCX"
+        }
+      ]
+    }
+  ]
+}

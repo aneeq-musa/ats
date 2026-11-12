@@ -1,0 +1,17 @@
+name: checks
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.7-bookworm
+        env: {POSTGRES_PASSWORD: ats_local_test, POSTGRES_DB: ats}
+        ports: ['55432:5432']
+        options: --health-cmd pg_isready --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -r requirements.lock && pip install --no-deps -e .
+      - run: ruff check src tests && mypy && lint-imports && pytest -m 'not live'

@@ -1,0 +1,21 @@
+{
+  "status": 200,
+  "body": [
+    {
+      "data": [
+        {
+          "figi": "BBG000BSWKH7",
+          "name": "INVESCO QQQ TRUST SERIES 1",
+          "ticker": "QQQ",
+          "exchCode": "US",
+          "compositeFIGI": "BBG000BSWKH7",
+          "securityType": "ETP",
+          "marketSector": "Equity",
+          "shareClassFIGI": "BBG001S9GN63",
+          "securityType2": "Mutual Fund",
+          "securityDescription": "QQQ"
+        }
+      ]
+    }
+  ]
+}

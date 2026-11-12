@@ -1,0 +1,25 @@
+{
+  "status": 200,
+  "body": {
+    "id": "60a100bd-3aaa-4b32-956e-6f873462633d",
+    "class": "us_equity",
+    "exchange": "NASDAQ",
+    "symbol": "SPCX",
+    "name": "Space Exploration Technologies Corp. Class A Common Stock",
+    "status": "active",
+    "tradable": true,
+    "marginable": true,
+    "maintenance_margin_requirement": 30,
+    "margin_requirement_long": "30",
+    "margin_requirement_short": "30",
+    "shortable": true,
+    "easy_to_borrow": true,
+    "borrow_status": "easy_to_borrow",
+    "fractionable": true,
+    "attributes": [
+      "fractional_eh_enabled",
+      "has_options",
+      "overnight_tradable"
+    ]
+  }
+}

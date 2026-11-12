@@ -1,0 +1,4 @@
+.env
+results/
+bakeoff/*.json
+__pycache__/*
