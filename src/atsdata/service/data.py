@@ -1242,9 +1242,11 @@ class DataService:
             warnings=warnings,
             status="PARTIAL"
             if any(
-                s["meta"]["coverage"]["status"] not in ("COMPLETE", "LIMITED")
+                s["meta"]["coverage"]["status"] not in ("COMPLETE", "LIMITED", "NOT_APPLICABLE")
                 for s in sections.values()
             )
+            else "LIMITED"
+            if any(s["meta"]["coverage"]["status"] == "LIMITED" for s in sections.values())
             else "COMPLETE",
         )
 

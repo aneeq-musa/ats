@@ -9,12 +9,16 @@ class Request(BaseModel):
 
 
 class InstrumentRequest(Request):
-    instrument: str
+    instrument: str = Field(
+        description="Required instrument ticker or name, for example AAPL. Always supply this argument."
+    )
     as_of: str | None = None
 
 
 class CurrentInstrumentRequest(Request):
-    instrument: str
+    instrument: str = Field(
+        description="Required instrument ticker or name, for example AAPL. Always supply this argument."
+    )
 
 
 class ResolveRequest(Request):
@@ -108,7 +112,7 @@ OPERATIONS: dict[str, type[BaseModel]] = {
     "job_status": JobRequest,
     "subscribe": SubscribeRequest,
 }
-INSTRUCTIONS = "Use data_status first for unfamiliar instruments. Never invent coverage. Pass as_of for historical simulations. State every provider, feed, quality grade, freshness and warning in your answer; warnings are binding."
+INSTRUCTIONS = 'Always pass instrument when asking about a ticker (for example {"instrument":"AAPL"}); data_status without instrument only lists global providers. Use data_status first for unfamiliar instruments. Never invent coverage. Pass as_of for historical simulations. State every provider, feed, quality grade, freshness and warning in your answer; warnings are binding.'
 
 
 def function_schemas():

@@ -111,3 +111,9 @@ Live stream tests need the gateway stopped to respect the one-connection limit. 
 Core derived queries support `revenue_ttm`, `net_income_ttm`, `operating_cash_flow_ttm`, `eps_diluted_ttm`, `net_margin_ttm` and guarded `pe_ttm` in `concepts`. TTM requires four explicitly reported contiguous quarters; cumulative periods are differenced only at reported boundaries. Missing quarters, missing PIT price or uncertain split/EPS basis produce `CONCEPT_UNAVAILABLE`, not a guessed number. Profile context uses the named FMP taxonomy and observation-time history.
 
 Python `client.subscribe(instruments=["AAPL"], channels=["trades"])` returns a JSON-compatible lease that also supports `async for event in subscription` and `subscription.on_event(callback)`. REST streaming is `POST /v1/stream`. Canonical events carry provider/feed fields; individual live ticks are ephemeral rather than bulk-stored.
+
+### Claude connection troubleshooting
+
+A valid configuration can still produce a model call missing its required arguments. Ask explicitly: `get_snapshot({"instrument":"AAPL"})`. A `data_status` call without `instrument` intentionally returns the global provider configuration. Fully quit and restart Claude after server/schema changes so its Docker stdio process reconnects.
+
+Snapshots preserve data inline and summarize bulky coverage/job history. `meta.download` contains full detail when summarized; `meta.inline` identifies any row truncation, separately from actual dataset coverage. A LIMITED snapshot can contain populated data: inspect each section's status and warnings. Instrument status summarizes completed jobs and retains failure previews. Historical `RuntimeError` bars jobs may reflect an incomplete chunk; new jobs report `INCOMPLETE_CHUNK`. Do not relabel unexplained holes as complete.

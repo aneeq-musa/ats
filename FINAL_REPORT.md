@@ -13,7 +13,7 @@ Phases 1–5 are implemented in order with a local commit per phase. The final v
 
 ## Verification
 
-**56 regression tests passed** (43.34s), covering all **19 golden scenarios**; **10 marked live contracts passed** (20.13s). Reports: `docs/test-results.xml`, `docs/live-test-results.xml`. Upstream pandas deprecation and DuckDB Arrow-copy warnings remain; no test failures.
+**60 regression tests passed** (41.02s), covering all **19 golden scenarios**; **10 marked live contracts passed** (20.13s). Reports: `docs/test-results.xml`, `docs/live-test-results.xml`. Upstream pandas deprecation and DuckDB Arrow-copy warnings remain; no test failures.
 
 Static checks: ruff, mypy and import-linter pass. The two architecture contracts prohibit core/infrastructure imports in domain and prohibit adapter dependencies on application/transports. Docker images build on Python 3.12.12 and Postgres 17.7. The exact migration constraint and concurrent queue behavior were proven on that Postgres image.
 
@@ -69,3 +69,7 @@ Use the absolute-path `docker compose exec -T app python -m atsdata.tools.mcp_se
 12. Production-scale tick history, professional data rights, paid consolidated live feeds and all Phase 6 provider choices remain out of this build.
 
 See [docs/RUNBOOK.md](docs/RUNBOOK.md) for recovery, maintenance, quotas and operational actions, and [BUILD_LOG.md](BUILD_LOG.md) for the phase-by-phase evidence trail.
+
+## Claude Desktop follow-up
+
+The owner configuration was valid; missing instrument was a model call omission. A fully hydrated AAPL snapshot exposed a bounds bug that replaced populated sections with empty placeholders. Fixed and deployed: 251 daily candles and other sections remain inline, metadata/job history is summarized with full-detail exports, LIMITED propagates to the snapshot, and byte trimming preserves pagination. Four additional regressions pass. Cached-only analysis of jobs 91/140/344 confirms PARTIAL windows with unresolved holes; historical failures remain, and future incomplete jobs report INCOMPLETE_CHUNK instead of generic RuntimeError. No missing bars were fabricated or relabeled.

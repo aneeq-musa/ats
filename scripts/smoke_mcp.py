@@ -64,6 +64,32 @@ async def main():
                 assert not result.is_error and len(result.structured_content["data"]) == 21
                 print("Docker HTTP MCP: PASS; AAPL minute rows=21")
                 print(result.content[0].text[:400])
+                snapshot = await client.call_tool("get_snapshot", {"instrument": "AAPL"})
+                assert not snapshot.is_error
+                body = snapshot.structured_content
+                assert body["data"]["reference"]["data"]["status"] == "resolved"
+                assert len(body["data"]["daily_bars"]["data"]) > 200
+                assert body["data"]["fundamentals"]["data"]
+                assert body["data"]["news"]["data"]
+                from atsdata.tools.presentation import serialize
+
+                assert len(serialize(body).encode()) < 100000
+                print(
+                    "Docker HTTP MCP snapshot: PASS; inline daily rows="
+                    + str(len(body["data"]["daily_bars"]["data"]))
+                    + "; bytes="
+                    + str(len(serialize(body).encode()))
+                    + "; coverage="
+                    + body["meta"]["coverage"]["status"]
+                )
+                status = await client.call_tool("data_status", {"instrument": "AAPL"})
+                assert not status.is_error
+                assert status.structured_content["data"]["datasets"]
+                assert len(serialize(status.structured_content).encode()) < 100000
+                print(
+                    "Docker HTTP MCP status: PASS; bytes="
+                    + str(len(serialize(status.structured_content).encode()))
+                )
 
 
 if __name__ == "__main__":

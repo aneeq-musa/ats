@@ -62,7 +62,9 @@ class Bounds:
                 )
         # Reserve room for text+structured duplication in MCP.
         limit = (self.config["max_response_bytes"] - 50000) // 2
-        oversized = len(serialize(envelope).encode()) > limit
+        oversized = len(serialize(envelope).encode()) > limit or (
+            operation == "data_status" and bool(args.get("instrument"))
+        )
         large_list = isinstance(full, list) and len(full) > maximum
         if oversized or large_list:
             export_id = uuid4().hex
@@ -82,16 +84,66 @@ class Bounds:
                 "expires_in_seconds": 3600,
                 "rows": len(full) if isinstance(full, list) else None,
             }
-        meta = envelope["meta"]
+        if oversized or large_list:
+            self._compact_metadata(envelope)
+        if oversized and operation in ("data_status", "get_snapshot", "get_overview"):
+            status = envelope if operation == "data_status" else envelope["data"].get("coverage")
+            if status and isinstance(status.get("data"), dict):
+                self._compact_status(status["data"])
+        while len(serialize(envelope).encode()) > limit:
+            # Shrink the largest inline list, including lists in snapshot sections.
+            # Keep every section's actual status/provenance and at least one row.
+            candidates = []
+            if isinstance(envelope["data"], list):
+                candidates.append((envelope, "data", envelope["data"]))
+            elif isinstance(envelope["data"], dict):
+                for section in envelope["data"].values():
+                    if isinstance(section, dict) and isinstance(section.get("data"), list):
+                        candidates.append((section, "data", section["data"]))
+            candidates = [c for c in candidates if len(c[2]) > 1]
+            if not candidates:
+                # Non-section objects keep an honest export marker, never fake empty sections.
+                envelope["data"] = {
+                    "status": "EXPORTED",
+                    "download": envelope["meta"].get("download"),
+                }
+                break
+            parent, key, rows = max(candidates, key=lambda c: len(serialize(c[2]).encode()))
+            parent[key] = rows[: max(1, len(rows) // 2)]
+            parent["meta"]["inline"] = {
+                "truncated": True,
+                "rows": len(parent[key]),
+                "total_rows": parent["meta"].get("inline", {}).get("total_rows", len(rows)),
+                "full_result_download": envelope["meta"].get("download"),
+            }
+            if parent is envelope and isinstance(full, list):
+                envelope["meta"]["page"]["next"] = self.sign(
+                    {
+                        "expires": time.time() + 3600,
+                        "request": request_hash,
+                        "offset": offset + len(parent[key]),
+                    }
+                )
+        return envelope
+
+    def _compact_metadata(self, envelope, nested=False):
+        meta = envelope.get("meta", {})
+        if nested and isinstance(meta.get("instrument"), dict):
+            meta["instrument"] = {
+                k: meta["instrument"][k]
+                for k in ("instrument_id", "ticker", "instrument_type")
+                if k in meta["instrument"]
+            }
         for field in ("missing", "available"):
             ranges = meta.get("coverage", {}).get(field, [])
-            if len(ranges) > 50:
+            if len(ranges) > 20:
                 meta["coverage"][field] = ranges[:20]
                 meta["coverage"][field + "_range_count"] = len(ranges)
                 meta["coverage"]["ranges_in_download"] = True
-        if len(meta.get("provenance", [])) > 100:
+        sources = meta.get("provenance", [])
+        if len(sources) > 20:
             grouped: dict[tuple, list[dict]] = {}
-            for source in meta["provenance"]:
+            for source in sources:
                 key = tuple(
                     source.get(k)
                     for k in (
@@ -105,35 +157,46 @@ class Bounds:
                 )
                 grouped.setdefault(key, []).append(source)
             summary = []
-            for sources in grouped.values():
-                first = dict(sources[0])
-                times = sorted(p["fetched_at"] for p in sources if p.get("fetched_at"))
+            for group in grouped.values():
+                first = dict(group[0])
+                times = sorted(p["fetched_at"] for p in group if p.get("fetched_at"))
                 if times:
-                    first["fetched_at"] = times[0]
-                    first["last_fetched_at"] = times[-1]
-                first["range_or_count"] = {"ranges_in_download": len(sources)}
+                    first["fetched_at"], first["last_fetched_at"] = times[0], times[-1]
+                first["range_or_count"] = {"ranges_in_download": len(group)}
                 summary.append(first)
             meta["provenance"] = summary
-        while len(serialize(envelope).encode()) > limit:
-            if isinstance(envelope["data"], list) and envelope["data"]:
-                envelope["data"] = envelope["data"][: max(0, len(envelope["data"]) // 2)]
-            else:
-                envelope["data"] = (
-                    {
-                        name: {
-                            "data": [],
-                            "meta": {
-                                "coverage": {"status": "LIMITED"},
-                                "download": meta.get("download"),
-                            },
-                        }
-                        for name in full
-                    }
-                    if isinstance(full, dict)
-                    else {"status": "EXPORTED"}
-                )
-                break
-        return envelope
+        data = envelope.get("data")
+        if isinstance(data, dict):
+            for value in data.values():
+                if isinstance(value, dict) and "meta" in value and "data" in value:
+                    self._compact_metadata(value, nested=True)
+
+    @staticmethod
+    def _compact_status(data):
+        for name, ranges in data.get("datasets", {}).items():
+            if not isinstance(ranges, list) or len(ranges) <= 10:
+                continue
+            groups: dict[tuple, int] = {}
+            for row in ranges:
+                key = (row.get("feed"), row.get("status"), row.get("quality_grade"))
+                groups[key] = groups.get(key, 0) + 1
+            data["datasets"][name] = {
+                "range_count": len(ranges),
+                "range_summary": [
+                    dict(feed=k[0], status=k[1], quality_grade=k[2], ranges=n)
+                    for k, n in groups.items()
+                ],
+                "sample_ranges": ranges[:3],
+                "full_ranges_in_download": True,
+            }
+        jobs = data.get("hydration_jobs", [])
+        counts: dict[str, int] = {}
+        for job in jobs:
+            counts[job["state"]] = counts.get(job["state"], 0) + 1
+        data["hydration_job_summary"] = {"total": len(jobs), "by_state": counts}
+        important = [j for j in jobs if j["state"] != "DONE"]
+        data["hydration_jobs"] = important[:20]
+        data["hydration_jobs_in_download"] = len(jobs) > len(data["hydration_jobs"])
 
     def download(self, token):
         payload = self.verify(token)

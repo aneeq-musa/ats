@@ -24,5 +24,21 @@
     "result": "PASS",
     "exception": "LicenseViolation"
   },
-  "claude_desktop_ui": "UNVERIFIED"
+  "claude_desktop_ui": "UNVERIFIED",
+  "claude_snapshot_followup": {
+    "result": "PASS",
+    "instrument": "AAPL",
+    "inline_daily_rows": 251,
+    "snapshot_bytes": 84710,
+    "snapshot_coverage": "LIMITED",
+    "status_bytes": 10895,
+    "regression_tests": 60,
+    "regression_seconds": 41.02,
+    "unresolved_failed_job_windows": [
+      91,
+      140,
+      344
+    ],
+    "vendor_fetches_disabled_for_job_diagnosis": true
+  }
 }

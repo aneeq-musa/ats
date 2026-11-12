@@ -25,7 +25,9 @@ def _handle(service, job):
         tf = p.pop("timeframe", "1d")
         out = service.get_bars(**p, timeframe=tf, max_wait_ms=30000, _background=True)
         if out["meta"]["coverage"]["status"] != "COMPLETE":
-            raise RuntimeError("INCOMPLETE_CHUNK")
+            from atsdata.domain.models import IncompleteChunk
+
+            raise IncompleteChunk()
     elif job["kind"] == "actions":
         i, _ = service.instrument(p["instrument"])
         rows = service.actions.fetch(
@@ -96,11 +98,14 @@ def run_pool(priorities):
             )
         except Exception as e:
             # Never persist exception messages: HTTP exceptions may contain credential URLs.
-            from atsdata.domain.models import ProviderUnavailable, RateLimited
+            from atsdata.domain.models import ProviderError, ProviderUnavailable, RateLimited
 
             transient = isinstance(e, (RateLimited, ProviderUnavailable, OSError, TimeoutError))
             service.queue.fail(
-                job["id"], type(e).__name__, min(2 ** job["attempts"], 60), terminal=not transient
+                job["id"],
+                e.code if isinstance(e, ProviderError) else type(e).__name__,
+                min(2 ** job["attempts"], 60),
+                terminal=not transient,
             )
             import logging
 

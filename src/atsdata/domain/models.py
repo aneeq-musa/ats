@@ -146,3 +146,7 @@ class MalformedResponse(ProviderError):
 
 class PartialResponse(ProviderError):
     code = "PARTIAL_RESPONSE"
+
+
+class IncompleteChunk(PartialResponse):
+    code = "INCOMPLETE_CHUNK"
