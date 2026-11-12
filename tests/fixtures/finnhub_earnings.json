@@ -1,0 +1,46 @@
+{
+  "status": 200,
+  "body": [
+    {
+      "symbol": "AAPL",
+      "estimate": 2.0263,
+      "actual": 2.1,
+      "period": "2026-09-30",
+      "surprise": 0.0737,
+      "surprisePercent": 3.6372,
+      "year": 2026,
+      "quarter": 4
+    },
+    {
+      "symbol": "AAPL",
+      "estimate": 1.9271,
+      "actual": 1.91,
+      "period": "2026-06-30",
+      "surprise": -0.0171,
+      "surprisePercent": -0.8873,
+      "year": 2026,
+      "quarter": 3
+    },
+    {
+      "symbol": "AAPL",
+      "estimate": 1.9884,
+      "actual": 2.01,
+      "period": "2026-03-31",
+      "surprise": 0.0216,
+      "surprisePercent": 1.0863,
+      "year": 2026,
+      "quarter": 2
+    },
+    {
+      "symbol": "AAPL",
+      "estimate": 2.7257,
+      "actual": 2.84,
+      "period": "2025-12-31",
+      "surprise": 0.1143,
+      "surprisePercent": 4.1934,
+      "year": 2026,
+      "quarter": 1
+    }
+  ],
+  "fetched_at": "2026-11-12T19:58:47.991792+00:00"
+}

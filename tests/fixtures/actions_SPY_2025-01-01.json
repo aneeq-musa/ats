@@ -1,0 +1,59 @@
+{
+  "status": 200,
+  "body": {
+    "corporate_actions": {
+      "cash_dividends": [
+        {
+          "cusip": "78462F103",
+          "ex_date": "2024-12-20",
+          "foreign": false,
+          "id": "24d33e88-e83b-467b-9832-821d2a97d4a5",
+          "payable_date": "2025-01-31",
+          "process_date": "2025-01-31",
+          "rate": 1.965548,
+          "record_date": "2024-12-20",
+          "special": false,
+          "symbol": "SPY"
+        },
+        {
+          "cusip": "78462F103",
+          "ex_date": "2025-03-21",
+          "foreign": false,
+          "id": "ed10c000-8a0b-44ba-a9d7-15f455b61d7a",
+          "payable_date": "2025-04-30",
+          "process_date": "2025-04-30",
+          "rate": 1.695528,
+          "record_date": "2025-03-21",
+          "special": false,
+          "symbol": "SPY"
+        },
+        {
+          "cusip": "78462F103",
+          "ex_date": "2025-06-20",
+          "foreign": false,
+          "id": "35139828-107b-4ab0-ad9d-91e4328f5cfa",
+          "payable_date": "2025-07-31",
+          "process_date": "2025-07-31",
+          "rate": 1.761117,
+          "record_date": "2025-06-20",
+          "special": false,
+          "symbol": "SPY"
+        },
+        {
+          "cusip": "78462F103",
+          "ex_date": "2025-09-19",
+          "foreign": false,
+          "id": "d7a29b12-db5d-41e5-8083-40c91e2091ff",
+          "payable_date": "2025-10-31",
+          "process_date": "2025-10-31",
+          "rate": 1.831114,
+          "record_date": "2025-09-19",
+          "special": false,
+          "symbol": "SPY"
+        }
+      ]
+    },
+    "next_page_token": null
+  },
+  "fetched_at": "2026-11-12T19:58:46.223821+00:00"
+}

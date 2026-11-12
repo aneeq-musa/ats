@@ -1,0 +1,1890 @@
+{
+  "status": 200,
+  "body": {
+    "meta": {
+      "found": 128265,
+      "returned": 3,
+      "limit": 3,
+      "page": 1
+    },
+    "data": [
+      {
+        "uuid": "f3d6c9e4-0396-4c78-a595-947647cbc086",
+        "title": "Trump backs Tim Cook to replace Jensen Huang as Nvidia CEO",
+        "description": "Donald Trump has suggested Tim Cook for Nvidia CEO after Jensen Huang resigned. CFO Colette Kress will serve as interim chief executive.",
+        "keywords": "",
+        "snippet": "US President Donald Trump said on Thursday that \u200cformer Apple Inc Chief Executive Tim Cook should \u2060replace Jensen Huang as the CEO of Nvidia.\n\n\"NOW THAT Nvi...",
+        "url": "https://www.thehindubusinessline.com/info-tech/trump-suggests-tim-cook-replace-jensen-huang-as-nvidia-ceo/article71695113.ece",
+        "image_url": "https://bl-i.thgim.com/public/incoming/93nf8a/article71695120.ece/alternates/LANDSCAPE_1200/2026-11-11T171249Z_711019293_RC2SLOA8V3M4_RTRMADP_3_USA-TRUMP.JPG",
+        "language": "en",
+        "published_at": "2026-11-12T16:43:44.000000Z",
+        "source": "thehindubusinessline.com",
+        "relevance_score": null,
+        "entities": [
+          {
+            "symbol": "AAPL",
+            "name": "Apple Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "us",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 18.304333,
+            "sentiment_score": -0.3164,
+            "highlights": [
+              {
+                "highlight": "US President Donald Trump said on Thursd[+350 characters]",
+                "sentiment": -0.3164,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AAPL.BA",
+            "name": "Apple Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "ar",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 18.304039,
+            "sentiment_score": -0.3164,
+            "highlights": [
+              {
+                "highlight": "US President Donald Trump said on Thursd[+350 characters]",
+                "sentiment": -0.3164,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AAPLD.BA",
+            "name": "APPLE INC",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "ar",
+            "type": "equity",
+            "industry": "N/A",
+            "match_score": 18.304039,
+            "sentiment_score": -0.3164,
+            "highlights": [
+              {
+                "highlight": "US President Donald Trump said on Thursd[+350 characters]",
+                "sentiment": -0.3164,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AAPLC.BA",
+            "name": "APPLE INC",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "ar",
+            "type": "equity",
+            "industry": "N/A",
+            "match_score": 18.304039,
+            "sentiment_score": -0.3164,
+            "highlights": [
+              {
+                "highlight": "US President Donald Trump said on Thursd[+350 characters]",
+                "sentiment": -0.3164,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AAPLCL.SN",
+            "name": "APPLE INC",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "cl",
+            "type": "equity",
+            "industry": "N/A",
+            "match_score": 18.304003,
+            "sentiment_score": -0.3164,
+            "highlights": [
+              {
+                "highlight": "US President Donald Trump said on Thursd[+350 characters]",
+                "sentiment": -0.3164,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AAPL.SN",
+            "name": "Apple Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "cl",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 18.304003,
+            "sentiment_score": -0.3164,
+            "highlights": [
+              {
+                "highlight": "US President Donald Trump said on Thursd[+350 characters]",
+                "sentiment": -0.3164,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AAPL.NE",
+            "name": "Apple Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "ca",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 18.304363,
+            "sentiment_score": -0.3164,
+            "highlights": [
+              {
+                "highlight": "US President Donald Trump said on Thursd[+350 characters]",
+                "sentiment": -0.3164,
+                "highlighted_in": "main_text"
+              }
+            ]
+          }
+        ],
+        "similar": []
+      },
+      {
+        "uuid": "4799714d-12e6-4126-b6cf-c4d138d0e6d9",
+        "title": "Donald Trump says Tim Cook should replace Jensen Huang at Nvidia: All about former Apple CEO who once took over from legendary tech visionary Steve Jobs",
+        "description": "Tim Cook stepped down after a 15-year stint as Apple's CEO in September and is now executive chairman at the iPhone-maker's board of directors.",
+        "keywords": "Nvidia Tim Cook Jensen Huang Trump, Nvidia, Tim Cook, Jensen Huang, Donald Trump",
+        "snippet": "Live Events\n\nYou Might Also Like: Donald Trump approval ratings post midterm election results are out. Here's what survey is showing after shocking poll mandate...",
+        "url": "https://economictimes.indiatimes.com/news/international/us/donald-trump-says-tim-cook-should-replace-jensen-huang-at-nvidia-all-about-former-apple-ceo-who-once-took-over-from-legendary-tech-visionary-steve-jobs/articleshow/135776618.cms",
+        "image_url": "https://img.etimg.com/thumb/msid-135776795,width-1200,height-900,imgsize-79124,overlay-economictimes/articleshow.jpg",
+        "language": "en",
+        "published_at": "2026-11-12T16:23:49.000000Z",
+        "source": "economictimes.indiatimes.com",
+        "relevance_score": null,
+        "entities": [
+          {
+            "symbol": "AAPL.MX",
+            "name": "Apple Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "mx",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 20.497341,
+            "sentiment_score": 0.204467,
+            "highlights": [
+              {
+                "highlight": "The Republican state-head has said that [+284 characters]",
+                "sentiment": 0.2263,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "NOW THAT Nvidia CEO JENSEN HUANG, who ha[+166 characters]",
+                "sentiment": 0.4389,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "investor, resigned as CEO and a member o[+327 characters]",
+                "sentiment": -0.4939,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "During his tenure, <em>Apple</em> has gr[+241 characters]",
+                "sentiment": 0.802,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Unlike Jobs' product design genius, Cook[+324 characters]",
+                "sentiment": -0.2732,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Donald Trump says Tim Cook should replace Jensen Huang at Nvidia: All about former <em>Apple</em> CEO who once took over from legendary tech visionary Steve Jobs",
+                "sentiment": 0.5267,
+                "highlighted_in": "title"
+              }
+            ]
+          },
+          {
+            "symbol": "AAPL",
+            "name": "Apple Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "us",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 20.497213,
+            "sentiment_score": 0.204467,
+            "highlights": [
+              {
+                "highlight": "The Republican state-head has said that [+284 characters]",
+                "sentiment": 0.2263,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "NOW THAT Nvidia CEO JENSEN HUANG, who ha[+166 characters]",
+                "sentiment": 0.4389,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "investor, resigned as CEO and a member o[+327 characters]",
+                "sentiment": -0.4939,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "During his tenure, <em>Apple</em> has gr[+241 characters]",
+                "sentiment": 0.802,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Unlike Jobs' product design genius, Cook[+324 characters]",
+                "sentiment": -0.2732,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Donald Trump says Tim Cook should replace Jensen Huang at Nvidia: All about former <em>Apple</em> CEO who once took over from legendary tech visionary Steve Jobs",
+                "sentiment": 0.5267,
+                "highlighted_in": "title"
+              }
+            ]
+          },
+          {
+            "symbol": "AAPL.BA",
+            "name": "Apple Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "ar",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 20.496279,
+            "sentiment_score": 0.204467,
+            "highlights": [
+              {
+                "highlight": "The Republican state-head has said that [+284 characters]",
+                "sentiment": 0.2263,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "NOW THAT Nvidia CEO JENSEN HUANG, who ha[+166 characters]",
+                "sentiment": 0.4389,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "investor, resigned as CEO and a member o[+327 characters]",
+                "sentiment": -0.4939,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "During his tenure, <em>Apple</em> has gr[+241 characters]",
+                "sentiment": 0.802,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Unlike Jobs' product design genius, Cook[+324 characters]",
+                "sentiment": -0.2732,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Donald Trump says Tim Cook should replace Jensen Huang at Nvidia: All about former <em>Apple</em> CEO who once took over from legendary tech visionary Steve Jobs",
+                "sentiment": 0.5267,
+                "highlighted_in": "title"
+              }
+            ]
+          },
+          {
+            "symbol": "AAPLD.BA",
+            "name": "APPLE INC",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "ar",
+            "type": "equity",
+            "industry": "N/A",
+            "match_score": 20.496279,
+            "sentiment_score": 0.204467,
+            "highlights": [
+              {
+                "highlight": "The Republican state-head has said that [+284 characters]",
+                "sentiment": 0.2263,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "NOW THAT Nvidia CEO JENSEN HUANG, who ha[+166 characters]",
+                "sentiment": 0.4389,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "investor, resigned as CEO and a member o[+327 characters]",
+                "sentiment": -0.4939,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "During his tenure, <em>Apple</em> has gr[+241 characters]",
+                "sentiment": 0.802,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Unlike Jobs' product design genius, Cook[+324 characters]",
+                "sentiment": -0.2732,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Donald Trump says Tim Cook should replace Jensen Huang at Nvidia: All about former <em>Apple</em> CEO who once took over from legendary tech visionary Steve Jobs",
+                "sentiment": 0.5267,
+                "highlighted_in": "title"
+              }
+            ]
+          },
+          {
+            "symbol": "AAPLC.BA",
+            "name": "APPLE INC",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "ar",
+            "type": "equity",
+            "industry": "N/A",
+            "match_score": 20.496279,
+            "sentiment_score": 0.204467,
+            "highlights": [
+              {
+                "highlight": "The Republican state-head has said that [+284 characters]",
+                "sentiment": 0.2263,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "NOW THAT Nvidia CEO JENSEN HUANG, who ha[+166 characters]",
+                "sentiment": 0.4389,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "investor, resigned as CEO and a member o[+327 characters]",
+                "sentiment": -0.4939,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "During his tenure, <em>Apple</em> has gr[+241 characters]",
+                "sentiment": 0.802,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Unlike Jobs' product design genius, Cook[+324 characters]",
+                "sentiment": -0.2732,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Donald Trump says Tim Cook should replace Jensen Huang at Nvidia: All about former <em>Apple</em> CEO who once took over from legendary tech visionary Steve Jobs",
+                "sentiment": 0.5267,
+                "highlighted_in": "title"
+              }
+            ]
+          },
+          {
+            "symbol": "AAPLCL.SN",
+            "name": "APPLE INC",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "cl",
+            "type": "equity",
+            "industry": "N/A",
+            "match_score": 20.496204,
+            "sentiment_score": 0.204467,
+            "highlights": [
+              {
+                "highlight": "The Republican state-head has said that [+284 characters]",
+                "sentiment": 0.2263,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "NOW THAT Nvidia CEO JENSEN HUANG, who ha[+166 characters]",
+                "sentiment": 0.4389,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "investor, resigned as CEO and a member o[+327 characters]",
+                "sentiment": -0.4939,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "During his tenure, <em>Apple</em> has gr[+241 characters]",
+                "sentiment": 0.802,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Unlike Jobs' product design genius, Cook[+324 characters]",
+                "sentiment": -0.2732,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Donald Trump says Tim Cook should replace Jensen Huang at Nvidia: All about former <em>Apple</em> CEO who once took over from legendary tech visionary Steve Jobs",
+                "sentiment": 0.5267,
+                "highlighted_in": "title"
+              }
+            ]
+          },
+          {
+            "symbol": "AAPL.SN",
+            "name": "Apple Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "cl",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 20.496204,
+            "sentiment_score": 0.204467,
+            "highlights": [
+              {
+                "highlight": "The Republican state-head has said that [+284 characters]",
+                "sentiment": 0.2263,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "NOW THAT Nvidia CEO JENSEN HUANG, who ha[+166 characters]",
+                "sentiment": 0.4389,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "investor, resigned as CEO and a member o[+327 characters]",
+                "sentiment": -0.4939,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "During his tenure, <em>Apple</em> has gr[+241 characters]",
+                "sentiment": 0.802,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Unlike Jobs' product design genius, Cook[+324 characters]",
+                "sentiment": -0.2732,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Donald Trump says Tim Cook should replace Jensen Huang at Nvidia: All about former <em>Apple</em> CEO who once took over from legendary tech visionary Steve Jobs",
+                "sentiment": 0.5267,
+                "highlighted_in": "title"
+              }
+            ]
+          },
+          {
+            "symbol": "AAPL.NE",
+            "name": "Apple Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "ca",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 20.496302,
+            "sentiment_score": 0.204467,
+            "highlights": [
+              {
+                "highlight": "The Republican state-head has said that [+284 characters]",
+                "sentiment": 0.2263,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "NOW THAT Nvidia CEO JENSEN HUANG, who ha[+166 characters]",
+                "sentiment": 0.4389,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "investor, resigned as CEO and a member o[+327 characters]",
+                "sentiment": -0.4939,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "During his tenure, <em>Apple</em> has gr[+241 characters]",
+                "sentiment": 0.802,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Unlike Jobs' product design genius, Cook[+324 characters]",
+                "sentiment": -0.2732,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Donald Trump says Tim Cook should replace Jensen Huang at Nvidia: All about former <em>Apple</em> CEO who once took over from legendary tech visionary Steve Jobs",
+                "sentiment": 0.5267,
+                "highlighted_in": "title"
+              }
+            ]
+          }
+        ],
+        "similar": [
+          {
+            "uuid": "a0f594df-a78d-49a2-b146-eac5d8fe8da0",
+            "title": "Trump says ex Apple CEO Cook is 'a legend', should replace Huang at Nvidia",
+            "description": "Cook stepped down after a 15-year stint as Apple's CEO in September and is now executive chairman at the iPhone-maker",
+            "keywords": "Donald Trump, JD Vance, US crime and corruption, Trump Iran deal remarks, Democratic-run US cities",
+            "snippet": "US President Donald Trump said on Thursday that former Apple Inc Chief Executive Tim Cook should replace Jensen Huang as the CEO of Nvidia.\n\n\"NOW THAT Nvidia CE...",
+            "url": "https://www.business-standard.com/world-news/iran-deal-not-needed-trump-asks-vance-to-focus-on-domestic-corruption-126111201547_1.html",
+            "image_url": "https://bsmedia.business-standard.com/_media/bs/img/article/2026-11/09/thumb/fitandfill/1200X628/1794194770-7436.jpg",
+            "language": "en",
+            "published_at": "2026-11-12T15:44:26.000000Z",
+            "source": "business-standard.com",
+            "relevance_score": null,
+            "entities": [
+              {
+                "symbol": "AAPL.MX",
+                "name": "Apple Inc.",
+                "exchange": null,
+                "exchange_long": null,
+                "country": "mx",
+                "type": "equity",
+                "industry": "Technology",
+                "match_score": 26.32374,
+                "sentiment_score": 0.1463,
+                "highlights": [
+                  {
+                    "highlight": "US President Donald Trump said on Thursd[+326 characters]",
+                    "sentiment": 0.4389,
+                    "highlighted_in": "main_text"
+                  },
+                  {
+                    "highlight": "<em>Apple</em> and Cook did not immediat[+270 characters]",
+                    "sentiment": 0,
+                    "highlighted_in": "main_text"
+                  },
+                  {
+                    "highlight": "Trump says ex <em>Apple</em> CEO Cook is 'a legend', should replace Huang at Nvidia",
+                    "sentiment": 0,
+                    "highlighted_in": "title"
+                  }
+                ]
+              },
+              {
+                "symbol": "AAPL",
+                "name": "Apple Inc.",
+                "exchange": null,
+                "exchange_long": null,
+                "country": "us",
+                "type": "equity",
+                "industry": "Technology",
+                "match_score": 26.323566,
+                "sentiment_score": 0.1463,
+                "highlights": [
+                  {
+                    "highlight": "US President Donald Trump said on Thursd[+326 characters]",
+                    "sentiment": 0.4389,
+                    "highlighted_in": "main_text"
+                  },
+                  {
+                    "highlight": "<em>Apple</em> and Cook did not immediat[+270 characters]",
+                    "sentiment": 0,
+                    "highlighted_in": "main_text"
+                  },
+                  {
+                    "highlight": "Trump says ex <em>Apple</em> CEO Cook is 'a legend', should replace Huang at Nvidia",
+                    "sentiment": 0,
+                    "highlighted_in": "title"
+                  }
+                ]
+              },
+              {
+                "symbol": "AAPL.BA",
+                "name": "Apple Inc.",
+                "exchange": null,
+                "exchange_long": null,
+                "country": "ar",
+                "type": "equity",
+                "industry": "Technology",
+                "match_score": 26.322235,
+                "sentiment_score": 0.1463,
+                "highlights": [
+                  {
+                    "highlight": "US President Donald Trump said on Thursd[+326 characters]",
+                    "sentiment": 0.4389,
+                    "highlighted_in": "main_text"
+                  },
+                  {
+                    "highlight": "<em>Apple</em> and Cook did not immediat[+270 characters]",
+                    "sentiment": 0,
+                    "highlighted_in": "main_text"
+                  },
+                  {
+                    "highlight": "Trump says ex <em>Apple</em> CEO Cook is 'a legend', should replace Huang at Nvidia",
+                    "sentiment": 0,
+                    "highlighted_in": "title"
+                  }
+                ]
+              },
+              {
+                "symbol": "AAPLD.BA",
+                "name": "APPLE INC",
+                "exchange": null,
+                "exchange_long": null,
+                "country": "ar",
+                "type": "equity",
+                "industry": "N/A",
+                "match_score": 26.322235,
+                "sentiment_score": 0.1463,
+                "highlights": [
+                  {
+                    "highlight": "US President Donald Trump said on Thursd[+326 characters]",
+                    "sentiment": 0.4389,
+                    "highlighted_in": "main_text"
+                  },
+                  {
+                    "highlight": "<em>Apple</em> and Cook did not immediat[+270 characters]",
+                    "sentiment": 0,
+                    "highlighted_in": "main_text"
+                  },
+                  {
+                    "highlight": "Trump says ex <em>Apple</em> CEO Cook is 'a legend', should replace Huang at Nvidia",
+                    "sentiment": 0,
+                    "highlighted_in": "title"
+                  }
+                ]
+              },
+              {
+                "symbol": "AAPLC.BA",
+                "name": "APPLE INC",
+                "exchange": null,
+                "exchange_long": null,
+                "country": "ar",
+                "type": "equity",
+                "industry": "N/A",
+                "match_score": 26.322235,
+                "sentiment_score": 0.1463,
+                "highlights": [
+                  {
+                    "highlight": "US President Donald Trump said on Thursd[+326 characters]",
+                    "sentiment": 0.4389,
+                    "highlighted_in": "main_text"
+                  },
+                  {
+                    "highlight": "<em>Apple</em> and Cook did not immediat[+270 characters]",
+                    "sentiment": 0,
+                    "highlighted_in": "main_text"
+                  },
+                  {
+                    "highlight": "Trump says ex <em>Apple</em> CEO Cook is 'a legend', should replace Huang at Nvidia",
+                    "sentiment": 0,
+                    "highlighted_in": "title"
+                  }
+                ]
+              },
+              {
+                "symbol": "AAPLCL.SN",
+                "name": "APPLE INC",
+                "exchange": null,
+                "exchange_long": null,
+                "country": "cl",
+                "type": "equity",
+                "industry": "N/A",
+                "match_score": 26.322138,
+                "sentiment_score": 0.1463,
+                "highlights": [
+                  {
+                    "highlight": "US President Donald Trump said on Thursd[+326 characters]",
+                    "sentiment": 0.4389,
+                    "highlighted_in": "main_text"
+                  },
+                  {
+                    "highlight": "<em>Apple</em> and Cook did not immediat[+270 characters]",
+                    "sentiment": 0,
+                    "highlighted_in": "main_text"
+                  },
+                  {
+                    "highlight": "Trump says ex <em>Apple</em> CEO Cook is 'a legend', should replace Huang at Nvidia",
+                    "sentiment": 0,
+                    "highlighted_in": "title"
+                  }
+                ]
+              },
+              {
+                "symbol": "AAPL.SN",
+                "name": "Apple Inc.",
+                "exchange": null,
+                "exchange_long": null,
+                "country": "cl",
+                "type": "equity",
+                "industry": "Technology",
+                "match_score": 26.322138,
+                "sentiment_score": 0.1463,
+                "highlights": [
+                  {
+                    "highlight": "US President Donald Trump said on Thursd[+326 characters]",
+                    "sentiment": 0.4389,
+                    "highlighted_in": "main_text"
+                  },
+                  {
+                    "highlight": "<em>Apple</em> and Cook did not immediat[+270 characters]",
+                    "sentiment": 0,
+                    "highlighted_in": "main_text"
+                  },
+                  {
+                    "highlight": "Trump says ex <em>Apple</em> CEO Cook is 'a legend', should replace Huang at Nvidia",
+                    "sentiment": 0,
+                    "highlighted_in": "title"
+                  }
+                ]
+              },
+              {
+                "symbol": "AAPL.NE",
+                "name": "Apple Inc.",
+                "exchange": null,
+                "exchange_long": null,
+                "country": "ca",
+                "type": "equity",
+                "industry": "Technology",
+                "match_score": 26.322344,
+                "sentiment_score": 0.1463,
+                "highlights": [
+                  {
+                    "highlight": "US President Donald Trump said on Thursd[+326 characters]",
+                    "sentiment": 0.4389,
+                    "highlighted_in": "main_text"
+                  },
+                  {
+                    "highlight": "<em>Apple</em> and Cook did not immediat[+270 characters]",
+                    "sentiment": 0,
+                    "highlighted_in": "main_text"
+                  },
+                  {
+                    "highlight": "Trump says ex <em>Apple</em> CEO Cook is 'a legend', should replace Huang at Nvidia",
+                    "sentiment": 0,
+                    "highlighted_in": "title"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "uuid": "2148cec7-a008-4d59-9189-59a4c96aa9a6",
+        "title": "Nvidia\u2019s Huang Ousted by Board in Move That Roils AI Economy",
+        "description": "Nvidia Corp. Chief Executive Officer Jensen Huang, the preeminent face of the AI infrastructure boom, was ousted from his post after reports of two",
+        "keywords": "",
+        "snippet": "Nvidia Corp. Chief Executive Officer Jensen Huang, the preeminent face of the AI infrastructure boom, was ousted from his post after reports of two affairs, inc...",
+        "url": "https://www.insurancejournal.com/news/international/2026/11/12/892418.htm",
+        "image_url": "https://www.insurancejournal.com/app/uploads/2026/11/nvidia-chief-executive-officer-jensen-huang-bloomberg-scaled.jpg",
+        "language": "en",
+        "published_at": "2026-11-12T15:48:07.000000Z",
+        "source": "insurancejournal.com",
+        "relevance_score": null,
+        "entities": [
+          {
+            "symbol": "AAPL",
+            "name": "Apple Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "us",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 7.29165,
+            "sentiment_score": 0.7269,
+            "highlights": [
+              {
+                "highlight": "The staggering growth eclipses anything [+318 characters]",
+                "sentiment": 0.7269,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AMZN",
+            "name": "Amazon.com, Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "us",
+            "type": "equity",
+            "industry": "Consumer Cyclical",
+            "match_score": 10.236412,
+            "sentiment_score": 0.7269,
+            "highlights": [
+              {
+                "highlight": "The staggering growth eclipses anything [+318 characters]",
+                "sentiment": 0.7269,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AMD",
+            "name": "Advanced Micro Devices, Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "us",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 29.353508,
+            "sentiment_score": 0.5969,
+            "highlights": [
+              {
+                "highlight": "On the other hand, shares of Nvidia riva[+261 characters]",
+                "sentiment": 0.8194,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Some highly prominent tech executives na[+265 characters]",
+                "sentiment": 0.3744,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AVGO",
+            "name": "Broadcom Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "us",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 10.99167,
+            "sentiment_score": 0.8603,
+            "highlights": [
+              {
+                "highlight": "On the other hand, shares of Nvidia riva[+243 characters]",
+                "sentiment": 0.8603,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AVGOP",
+            "name": "Broadcom Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "us",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 10.99167,
+            "sentiment_score": 0.8603,
+            "highlights": [
+              {
+                "highlight": "On the other hand, shares of Nvidia riva[+243 characters]",
+                "sentiment": 0.8603,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "CSCO",
+            "name": "Cisco Systems, Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "us",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 15.108395,
+            "sentiment_score": 0,
+            "highlights": [
+              {
+                "highlight": "Kress, who joined Nvidia 13 years ago af[+121 characters]",
+                "sentiment": 0,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "MRVL",
+            "name": "Marvell Technology, Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "us",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 16.109686,
+            "sentiment_score": 0.4215,
+            "highlights": [
+              {
+                "highlight": "The Nvidia turmoil is rippling through t[+340 characters]",
+                "sentiment": 0.4215,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "MU",
+            "name": "Micron Technology, Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "us",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 22.818977,
+            "sentiment_score": 0.48675,
+            "highlights": [
+              {
+                "highlight": "The Nvidia turmoil is rippling through t[+340 characters]",
+                "sentiment": 0.4215,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Some highly prominent tech executives na[+256 characters]",
+                "sentiment": 0.552,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "SNPS",
+            "name": "Synopsys, Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "us",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 12.960513,
+            "sentiment_score": -0.4404,
+            "highlights": [
+              {
+                "highlight": "Jones, 73, formerly led <em>Synopsys</em[+280 characters]",
+                "sentiment": -0.4404,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AMZ.DE",
+            "name": "Amazon.com, Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "de",
+            "type": "equity",
+            "industry": "Consumer Cyclical",
+            "match_score": 10.23629,
+            "sentiment_score": 0.7269,
+            "highlights": [
+              {
+                "highlight": "The staggering growth eclipses anything [+318 characters]",
+                "sentiment": 0.7269,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "APC.DE",
+            "name": "Apple Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "de",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 7.291608,
+            "sentiment_score": 0.7269,
+            "highlights": [
+              {
+                "highlight": "The staggering growth eclipses anything [+318 characters]",
+                "sentiment": 0.7269,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AMD.DE",
+            "name": "Advanced Micro Devices, Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "de",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 29.353186,
+            "sentiment_score": 0.5969,
+            "highlights": [
+              {
+                "highlight": "On the other hand, shares of Nvidia riva[+261 characters]",
+                "sentiment": 0.8194,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Some highly prominent tech executives na[+265 characters]",
+                "sentiment": 0.3744,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "CIS.DE",
+            "name": "Cisco Systems, Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "de",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 15.10788,
+            "sentiment_score": 0,
+            "highlights": [
+              {
+                "highlight": "Kress, who joined Nvidia 13 years ago af[+121 characters]",
+                "sentiment": 0,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "MTE.DE",
+            "name": "Micron Technology, Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "de",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 22.818596,
+            "sentiment_score": 0.48675,
+            "highlights": [
+              {
+                "highlight": "The Nvidia turmoil is rippling through t[+340 characters]",
+                "sentiment": 0.4215,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Some highly prominent tech executives na[+256 characters]",
+                "sentiment": 0.552,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "SYP.DE",
+            "name": "Synopsys Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "de",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 12.956981,
+            "sentiment_score": -0.4404,
+            "highlights": [
+              {
+                "highlight": "Jones, 73, formerly led <em>Synopsys</em[+280 characters]",
+                "sentiment": -0.4404,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "1YD.DE",
+            "name": "Broadcom Inc",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "de",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 10.99085,
+            "sentiment_score": 0.8603,
+            "highlights": [
+              {
+                "highlight": "On the other hand, shares of Nvidia riva[+243 characters]",
+                "sentiment": 0.8603,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "VRT",
+            "name": "Vertiv Holdings Co",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "us",
+            "type": "equity",
+            "industry": "Industrials",
+            "match_score": 18.169281,
+            "sentiment_score": 0.8779,
+            "highlights": [
+              {
+                "highlight": "., the so-called neoclouds such as CoreW[+281 characters]",
+                "sentiment": 0.8779,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AMZN.MX",
+            "name": "Amazon.com, Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "mx",
+            "type": "equity",
+            "industry": "Consumer Cyclical",
+            "match_score": 10.236369,
+            "sentiment_score": 0.7269,
+            "highlights": [
+              {
+                "highlight": "The staggering growth eclipses anything [+318 characters]",
+                "sentiment": 0.7269,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AAPL.MX",
+            "name": "Apple Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "mx",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 7.291557,
+            "sentiment_score": 0.7269,
+            "highlights": [
+              {
+                "highlight": "The staggering growth eclipses anything [+318 characters]",
+                "sentiment": 0.7269,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AMD.MX",
+            "name": "Advanced Micro Devices, Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "mx",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 29.35311,
+            "sentiment_score": 0.5969,
+            "highlights": [
+              {
+                "highlight": "On the other hand, shares of Nvidia riva[+261 characters]",
+                "sentiment": 0.8194,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Some highly prominent tech executives na[+265 characters]",
+                "sentiment": 0.3744,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "CSCO.MX",
+            "name": "Cisco Systems, Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "mx",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 15.103415,
+            "sentiment_score": 0,
+            "highlights": [
+              {
+                "highlight": "Kress, who joined Nvidia 13 years ago af[+121 characters]",
+                "sentiment": 0,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "MU.MX",
+            "name": "Micron Technology, Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "mx",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 22.816849,
+            "sentiment_score": 0.48675,
+            "highlights": [
+              {
+                "highlight": "The Nvidia turmoil is rippling through t[+340 characters]",
+                "sentiment": 0.4215,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Some highly prominent tech executives na[+256 characters]",
+                "sentiment": 0.552,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AVGO.MX",
+            "name": "Broadcom Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "mx",
+            "type": "equity",
+            "industry": "N/A",
+            "match_score": 10.989129,
+            "sentiment_score": 0.8603,
+            "highlights": [
+              {
+                "highlight": "On the other hand, shares of Nvidia riva[+243 characters]",
+                "sentiment": 0.8603,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "MRVL1.MX",
+            "name": "Marvell Technology, Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "mx",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 16.10765,
+            "sentiment_score": 0.4215,
+            "highlights": [
+              {
+                "highlight": "The Nvidia turmoil is rippling through t[+340 characters]",
+                "sentiment": 0.4215,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "0UBI.L",
+            "name": "Marvell Technology, Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "gb",
+            "type": "equity",
+            "industry": "N/A",
+            "match_score": 16.107397,
+            "sentiment_score": 0.4215,
+            "highlights": [
+              {
+                "highlight": "The Nvidia turmoil is rippling through t[+340 characters]",
+                "sentiment": 0.4215,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "0LBP.L",
+            "name": "Synopsys, Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "gb",
+            "type": "equity",
+            "industry": "N/A",
+            "match_score": 12.912792,
+            "sentiment_score": -0.4404,
+            "highlights": [
+              {
+                "highlight": "Jones, 73, formerly led <em>Synopsys</em[+280 characters]",
+                "sentiment": -0.4404,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "0YXG.L",
+            "name": "Broadcom Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "gb",
+            "type": "equity",
+            "industry": "N/A",
+            "match_score": 10.988091,
+            "sentiment_score": 0.8603,
+            "highlights": [
+              {
+                "highlight": "On the other hand, shares of Nvidia riva[+243 characters]",
+                "sentiment": 0.8603,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "CIS.BR",
+            "name": "Cisco Systems, Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "be",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 15.100328,
+            "sentiment_score": 0,
+            "highlights": [
+              {
+                "highlight": "Kress, who joined Nvidia 13 years ago af[+121 characters]",
+                "sentiment": 0,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "4333.HK",
+            "name": "Cisco Systems, Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "hk",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 15.100014,
+            "sentiment_score": 0,
+            "highlights": [
+              {
+                "highlight": "Kress, who joined Nvidia 13 years ago af[+121 characters]",
+                "sentiment": 0,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AVGO34.SA",
+            "name": "Broadcom Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "br",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 10.986982,
+            "sentiment_score": 0.8603,
+            "highlights": [
+              {
+                "highlight": "On the other hand, shares of Nvidia riva[+243 characters]",
+                "sentiment": 0.8603,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "MUTC34.SA",
+            "name": "Micron Technology, Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "br",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 22.813694,
+            "sentiment_score": 0.48675,
+            "highlights": [
+              {
+                "highlight": "The Nvidia turmoil is rippling through t[+340 characters]",
+                "sentiment": 0.4215,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Some highly prominent tech executives na[+256 characters]",
+                "sentiment": 0.552,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "A1MD34.SA",
+            "name": "Advanced Micro Devices, Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "br",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 29.353054,
+            "sentiment_score": 0.5969,
+            "highlights": [
+              {
+                "highlight": "On the other hand, shares of Nvidia riva[+261 characters]",
+                "sentiment": 0.8194,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Some highly prominent tech executives na[+265 characters]",
+                "sentiment": 0.3744,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "S1NP34.SA",
+            "name": "Synopsys, Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "br",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 12.889112,
+            "sentiment_score": -0.4404,
+            "highlights": [
+              {
+                "highlight": "Jones, 73, formerly led <em>Synopsys</em[+280 characters]",
+                "sentiment": -0.4404,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "MSFT.MI",
+            "name": "MICROSOFT CORP",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "it",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 12.770472,
+            "sentiment_score": 0.36345,
+            "highlights": [
+              {
+                "highlight": "Kress, who joined Nvidia 13 years ago af[+112 characters]",
+                "sentiment": 0,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "The staggering growth eclipses anything [+318 characters]",
+                "sentiment": 0.7269,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "NVDA.MI",
+            "name": "NVIDIA CORP",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "it",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 16.141575,
+            "sentiment_score": 0.12443,
+            "highlights": [
+              {
+                "highlight": "<em>Nvidia</em> <em>Corp</em>. Chief Exe[+192 characters]",
+                "sentiment": -0.2263,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Longtime Chief Financial Officer Colette[+222 characters]",
+                "sentiment": -0.296,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "\u201cJensen Huang\u2019s resignation is a wat[+200 characters]",
+                "sentiment": 0.2263,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "<em>Nvidia</em> shares initially plunged[+339 characters]",
+                "sentiment": -0.128,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "On the other hand, shares of <em>Nvidia<[+243 characters]",
+                "sentiment": 0.8603,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Kress, who joined <em>Nvidia</em> 13 yea[+103 characters]",
+                "sentiment": 0,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Huang\u2019s departure threatens to reverbe[+159 characters]",
+                "sentiment": 0.1531,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "The revelations about the <em>Nvidia</em[+199 characters]",
+                "sentiment": -0.0772,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Megaspeed and <em>Nvidia</em> have denie[+275 characters]",
+                "sentiment": -0.0258,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Top photograph: <em>Nvidia</em> Chief Ex[+144 characters]",
+                "sentiment": 0.7579,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AAPL.BA",
+            "name": "Apple Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "ar",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 7.291377,
+            "sentiment_score": 0.7269,
+            "highlights": [
+              {
+                "highlight": "The staggering growth eclipses anything [+318 characters]",
+                "sentiment": 0.7269,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "NVDAD.BA",
+            "name": "NVIDIA CORP",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "ar",
+            "type": "equity",
+            "industry": "N/A",
+            "match_score": 16.139679,
+            "sentiment_score": 0.12443,
+            "highlights": [
+              {
+                "highlight": "<em>Nvidia</em> <em>Corp</em>. Chief Exe[+192 characters]",
+                "sentiment": -0.2263,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Longtime Chief Financial Officer Colette[+222 characters]",
+                "sentiment": -0.296,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "\u201cJensen Huang\u2019s resignation is a wat[+200 characters]",
+                "sentiment": 0.2263,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "<em>Nvidia</em> shares initially plunged[+339 characters]",
+                "sentiment": -0.128,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "On the other hand, shares of <em>Nvidia<[+243 characters]",
+                "sentiment": 0.8603,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Kress, who joined <em>Nvidia</em> 13 yea[+103 characters]",
+                "sentiment": 0,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Huang\u2019s departure threatens to reverbe[+159 characters]",
+                "sentiment": 0.1531,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "The revelations about the <em>Nvidia</em[+199 characters]",
+                "sentiment": -0.0772,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Megaspeed and <em>Nvidia</em> have denie[+275 characters]",
+                "sentiment": -0.0258,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Top photograph: <em>Nvidia</em> Chief Ex[+144 characters]",
+                "sentiment": 0.7579,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "MSFTD.BA",
+            "name": "MICROSOFT CORP",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "ar",
+            "type": "equity",
+            "industry": "N/A",
+            "match_score": 12.770391,
+            "sentiment_score": 0.36345,
+            "highlights": [
+              {
+                "highlight": "Kress, who joined Nvidia 13 years ago af[+112 characters]",
+                "sentiment": 0,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "The staggering growth eclipses anything [+318 characters]",
+                "sentiment": 0.7269,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AAPLD.BA",
+            "name": "APPLE INC",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "ar",
+            "type": "equity",
+            "industry": "N/A",
+            "match_score": 7.291377,
+            "sentiment_score": 0.7269,
+            "highlights": [
+              {
+                "highlight": "The staggering growth eclipses anything [+318 characters]",
+                "sentiment": 0.7269,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "MSFTB.BA",
+            "name": "MICROSOFT CORP",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "ar",
+            "type": "equity",
+            "industry": "N/A",
+            "match_score": 12.770391,
+            "sentiment_score": 0.36345,
+            "highlights": [
+              {
+                "highlight": "Kress, who joined Nvidia 13 years ago af[+112 characters]",
+                "sentiment": 0,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "The staggering growth eclipses anything [+318 characters]",
+                "sentiment": 0.7269,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "MSFTC.BA",
+            "name": "MICROSOFT CORP",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "ar",
+            "type": "equity",
+            "industry": "N/A",
+            "match_score": 12.770391,
+            "sentiment_score": 0.36345,
+            "highlights": [
+              {
+                "highlight": "Kress, who joined Nvidia 13 years ago af[+112 characters]",
+                "sentiment": 0,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "The staggering growth eclipses anything [+318 characters]",
+                "sentiment": 0.7269,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "NVDAC.BA",
+            "name": "NVIDIA CORP",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "ar",
+            "type": "equity",
+            "industry": "N/A",
+            "match_score": 16.139679,
+            "sentiment_score": 0.12443,
+            "highlights": [
+              {
+                "highlight": "<em>Nvidia</em> <em>Corp</em>. Chief Exe[+192 characters]",
+                "sentiment": -0.2263,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Longtime Chief Financial Officer Colette[+222 characters]",
+                "sentiment": -0.296,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "\u201cJensen Huang\u2019s resignation is a wat[+200 characters]",
+                "sentiment": 0.2263,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "<em>Nvidia</em> shares initially plunged[+339 characters]",
+                "sentiment": -0.128,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "On the other hand, shares of <em>Nvidia<[+243 characters]",
+                "sentiment": 0.8603,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Kress, who joined <em>Nvidia</em> 13 yea[+103 characters]",
+                "sentiment": 0,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Huang\u2019s departure threatens to reverbe[+159 characters]",
+                "sentiment": 0.1531,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "The revelations about the <em>Nvidia</em[+199 characters]",
+                "sentiment": -0.0772,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Megaspeed and <em>Nvidia</em> have denie[+275 characters]",
+                "sentiment": -0.0258,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "Top photograph: <em>Nvidia</em> Chief Ex[+144 characters]",
+                "sentiment": 0.7579,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AVGO.BA",
+            "name": "Broadcom Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "ar",
+            "type": "equity",
+            "industry": "N/A",
+            "match_score": 10.986115,
+            "sentiment_score": 0.8603,
+            "highlights": [
+              {
+                "highlight": "On the other hand, shares of Nvidia riva[+243 characters]",
+                "sentiment": 0.8603,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AVGOD.BA",
+            "name": "BROADCOM INC",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "ar",
+            "type": "equity",
+            "industry": "N/A",
+            "match_score": 10.986115,
+            "sentiment_score": 0.8603,
+            "highlights": [
+              {
+                "highlight": "On the other hand, shares of Nvidia riva[+243 characters]",
+                "sentiment": 0.8603,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AAPLC.BA",
+            "name": "APPLE INC",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "ar",
+            "type": "equity",
+            "industry": "N/A",
+            "match_score": 7.291377,
+            "sentiment_score": 0.7269,
+            "highlights": [
+              {
+                "highlight": "The staggering growth eclipses anything [+318 characters]",
+                "sentiment": 0.7269,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AMZN.SN",
+            "name": "Amazon.com, Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "cl",
+            "type": "equity",
+            "industry": "Consumer Cyclical",
+            "match_score": 10.236331,
+            "sentiment_score": 0.7269,
+            "highlights": [
+              {
+                "highlight": "The staggering growth eclipses anything [+318 characters]",
+                "sentiment": 0.7269,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AAPLCL.SN",
+            "name": "APPLE INC",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "cl",
+            "type": "equity",
+            "industry": "N/A",
+            "match_score": 7.291364,
+            "sentiment_score": 0.7269,
+            "highlights": [
+              {
+                "highlight": "The staggering growth eclipses anything [+318 characters]",
+                "sentiment": 0.7269,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "MSFTCL.SN",
+            "name": "MICROSOFT CORP",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "cl",
+            "type": "equity",
+            "industry": "N/A",
+            "match_score": 12.770374,
+            "sentiment_score": 0.36345,
+            "highlights": [
+              {
+                "highlight": "Kress, who joined Nvidia 13 years ago af[+112 characters]",
+                "sentiment": 0,
+                "highlighted_in": "main_text"
+              },
+              {
+                "highlight": "The staggering growth eclipses anything [+318 characters]",
+                "sentiment": 0.7269,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AAPL.SN",
+            "name": "Apple Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "cl",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 7.291364,
+            "sentiment_score": 0.7269,
+            "highlights": [
+              {
+                "highlight": "The staggering growth eclipses anything [+318 characters]",
+                "sentiment": 0.7269,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AMZNCL.SN",
+            "name": "Amazon.com, Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "cl",
+            "type": "equity",
+            "industry": "N/A",
+            "match_score": 10.236331,
+            "sentiment_score": 0.7269,
+            "highlights": [
+              {
+                "highlight": "The staggering growth eclipses anything [+318 characters]",
+                "sentiment": 0.7269,
+                "highlighted_in": "main_text"
+              }
+            ]
+          },
+          {
+            "symbol": "AAPL.NE",
+            "name": "Apple Inc.",
+            "exchange": null,
+            "exchange_long": null,
+            "country": "ca",
+            "type": "equity",
+            "industry": "Technology",
+            "match_score": 7.2914,
+            "sentiment_score": 0.7269,
+            "highlights": [
+              {
+                "highlight": "The staggering growth eclipses anything [+318 characters]",
+                "sentiment": 0.7269,
+                "highlighted_in": "main_text"
+              }
+            ]
+          }
+        ],
+        "similar": []
+      }
+    ]
+  },
+  "fetched_at": "2026-11-12T19:58:48.586861+00:00"
+}

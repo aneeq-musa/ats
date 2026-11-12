@@ -1,0 +1,19 @@
+{
+  "status": 200,
+  "body": {
+    "earningsCalendar": [
+      {
+        "symbol": "AAPL",
+        "date": "2026-11-02",
+        "hour": "amc",
+        "quarter": 4,
+        "year": 2026,
+        "epsEstimate": 2.0263,
+        "epsActual": 2.1,
+        "revenueEstimate": 115661591921,
+        "revenueActual": 114477000000
+      }
+    ]
+  },
+  "fetched_at": "2026-11-12T19:58:48.124548+00:00"
+}

@@ -1,0 +1,92 @@
+{
+  "status": 200,
+  "body": {
+    "news": [
+      {
+        "author": "Daragh Thomas",
+        "content": "",
+        "created_at": "2026-11-10T23:00:16Z",
+        "headline": "Microsoft Briefly Overtakes Nvidia as Jensen Huang Affair Helps Erase $1.8 Trillion Lead",
+        "id": 63128428,
+        "images": [
+          {
+            "size": "large",
+            "url": "https://cdn.benzinga.com/files/images/story/2026/11/10/Satya-Nadella--Ceo-Of-Microsoft--Speakin.jpg?width=2048&height=1536"
+          },
+          {
+            "size": "small",
+            "url": "https://cdn.benzinga.com/files/images/story/2026/11/10/Satya-Nadella--Ceo-Of-Microsoft--Speakin.jpg?width=1024&height=768"
+          },
+          {
+            "size": "thumb",
+            "url": "https://cdn.benzinga.com/files/images/story/2026/11/10/Satya-Nadella--Ceo-Of-Microsoft--Speakin.jpg?width=250&height=187"
+          }
+        ],
+        "source": "benzinga",
+        "summary": "Microsoft briefly overtook Nvidia after a $1.8 trillion valuation gap vanished amid Jensen Huang\u2019s affair-driven selloff.",
+        "symbols": [
+          "AAPL",
+          "MSFT",
+          "NVDA"
+        ],
+        "updated_at": "2026-11-10T23:00:16Z",
+        "url": "https://www.benzinga.com/markets/prediction-markets/26/11/63128428/microsoft-overtakes-nvidia"
+      },
+      {
+        "author": "",
+        "content": "",
+        "created_at": "2026-11-10T21:31:17Z",
+        "headline": "SketchUp Introduces Spatial Preview for Apple Vision Pro",
+        "id": 119002269,
+        "images": [],
+        "source": "fiscal.ai",
+        "summary": "SketchUp has released a new Spatial Preview extension that enables real-time integration between SketchUp models and Apple Vision Pro.",
+        "symbols": [
+          "AAPL"
+        ],
+        "updated_at": "2026-11-10T21:31:17Z",
+        "url": "https://www.prnewswire.com/news-releases/trimble-expands-design-and-constructability-workflows-with-new-sketchup-capabilities-302933970.html"
+      },
+      {
+        "author": "The Arora Report",
+        "content": "",
+        "created_at": "2026-11-10T21:00:21Z",
+        "headline": "Semiconductor Rally Defies Nvidia Scandal; Hot CPI; CoreWeave Earnings Ahead",
+        "id": 63121292,
+        "images": [
+          {
+            "size": "large",
+            "url": "https://cdn.benzinga.com/files/images/story/2026/11/10/CoreWeave.jpg?width=2048&height=1536"
+          },
+          {
+            "size": "small",
+            "url": "https://cdn.benzinga.com/files/images/story/2026/11/10/CoreWeave.jpg?width=1024&height=768"
+          },
+          {
+            "size": "thumb",
+            "url": "https://cdn.benzinga.com/files/images/story/2026/11/10/CoreWeave.jpg?width=250&height=187"
+          }
+        ],
+        "source": "benzinga",
+        "summary": "\n\n\n\nA Powerful Edge\n\n\n\nPlease click here for an enlarged chart of Direxion Daily Semiconductor Bull 3X ETF (NYSE:SOXL).\n\n\n\nNote the following:\n\n\n\n\nSemiconductors reflect the AI trade, and SOXL is the momo crowd\u2019s",
+        "symbols": [
+          "AAPL",
+          "AMZN",
+          "BTCUSD",
+          "GOOG",
+          "META",
+          "MSFT",
+          "NVDA",
+          "QQQ",
+          "SOXL",
+          "SPY",
+          "TSLA"
+        ],
+        "updated_at": "2026-11-10T21:03:25Z",
+        "url": "https://www.benzinga.com/opinion/26/11/63121292/semiconductor-rally-defies-nvidia-scandal-hot-cpi-coreweave-earnings-ahead"
+      }
+    ],
+    "next_page_token": "MTc5NDM0NDYwNTAwMDAwMDAwMHw2MzEyMTI5Mg=="
+  },
+  "fetched_at": "2026-11-12T19:58:46.349725+00:00"
+}

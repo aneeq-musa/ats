@@ -1,0 +1,36 @@
+{
+  "status": 200,
+  "body": [
+    {
+      "date": "2026-11-05T00:00:00.000Z",
+      "close": 344.17,
+      "high": 355.38,
+      "low": 342.06,
+      "open": 353.89,
+      "volume": 75678945,
+      "adjClose": 344.17,
+      "adjHigh": 355.38,
+      "adjLow": 342.06,
+      "adjOpen": 353.89,
+      "adjVolume": 75678945,
+      "divCash": 0.0,
+      "splitFactor": 1.0
+    },
+    {
+      "date": "2026-11-06T00:00:00.000Z",
+      "close": 342.37,
+      "high": 345.79,
+      "low": 338.3,
+      "open": 338.73,
+      "volume": 44703806,
+      "adjClose": 342.37,
+      "adjHigh": 345.79,
+      "adjLow": 338.3,
+      "adjOpen": 338.73,
+      "adjVolume": 44703806,
+      "divCash": 0.0,
+      "splitFactor": 1.0
+    }
+  ],
+  "fetched_at": "2026-11-12T19:58:48.799978+00:00"
+}

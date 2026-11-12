@@ -1,0 +1,23 @@
+{
+  "status": 200,
+  "body": {
+    "corporate_actions": {
+      "cash_dividends": [
+        {
+          "cusip": "22160K105",
+          "ex_date": "2023-12-27",
+          "foreign": false,
+          "id": "2ce35dc3-cb70-4b6b-a62d-3c24a4134f27",
+          "payable_date": "2024-01-12",
+          "process_date": "2024-01-12",
+          "rate": 15,
+          "record_date": "2023-12-28",
+          "special": true,
+          "symbol": "COST"
+        }
+      ]
+    },
+    "next_page_token": null
+  },
+  "fetched_at": "2026-11-12T19:58:45.775621+00:00"
+}

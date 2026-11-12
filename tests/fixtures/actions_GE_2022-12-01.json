@@ -1,0 +1,25 @@
+{
+  "status": 200,
+  "body": {
+    "corporate_actions": {
+      "spin_offs": [
+        {
+          "due_bill_redemption_date": "2023-01-05",
+          "ex_date": "2023-01-04",
+          "id": "0b2e940e-e28d-4944-9e08-9e9761769d92",
+          "new_cusip": "36266G107",
+          "new_rate": 0.33333,
+          "new_symbol": "GEHC",
+          "payable_date": "2023-01-03",
+          "process_date": "2023-01-04",
+          "record_date": "2022-12-16",
+          "source_cusip": "369604301",
+          "source_rate": 1,
+          "source_symbol": "GE"
+        }
+      ]
+    },
+    "next_page_token": null
+  },
+  "fetched_at": "2026-11-12T19:58:45.934021+00:00"
+}
