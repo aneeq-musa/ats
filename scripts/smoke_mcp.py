@@ -71,6 +71,29 @@ async def main():
                 assert len(body["data"]["daily_bars"]["data"]) > 200
                 assert body["data"]["fundamentals"]["data"]
                 assert body["data"]["news"]["data"]
+                assert "news_context" in body["data"]
+                assert all(row["category"] == "company" for row in body["data"]["news"]["data"])
+                assert all(
+                    row["category"] == "context" for row in body["data"]["news_context"]["data"]
+                )
+                strict = await client.call_tool(
+                    "get_news", {"instrument": "AAPL", "min_relevance": 0.94}
+                )
+                assert not strict.is_error
+                assert all(row["relevance"] >= 0.94 for row in strict.structured_content["data"])
+                context = await client.call_tool(
+                    "get_news", {"instrument": "AAPL", "scope": "context"}
+                )
+                assert not context.is_error
+                assert all(
+                    row["category"] == "context" for row in context.structured_content["data"]
+                )
+                print(
+                    "Docker HTTP MCP news relevance: PASS; company="
+                    + str(len(body["data"]["news"]["data"]))
+                    + "; context="
+                    + str(len(body["data"]["news_context"]["data"]))
+                )
                 from atsdata.tools.presentation import serialize
 
                 assert len(serialize(body).encode()) < 100000

@@ -56,7 +56,16 @@ class TicksRequest(InstrumentRequest):
 
 class NewsRequest(WindowRequest):
     limit: int = Field(default=50, ge=1, le=100)
-    min_relevance: float | None = None
+    min_relevance: float = Field(
+        default=0.0,
+        ge=0,
+        le=1,
+        description="Minimum metadata relevance rank, 0-1; not sentiment or probability. Headline company mention 0.95 (name) / 0.90 (ticker), vendor-confirmed brand prefix 0.85, summary mention 0.60, verified sector context 0.40.",
+    )
+    scope: Literal["company", "context", "all"] = Field(
+        default="company",
+        description="company: direct headline stories; context: summary mentions and verified sector peers; all: both. Unverified associations are excluded.",
+    )
 
 
 class FundamentalsRequest(InstrumentRequest):
@@ -70,6 +79,12 @@ class SentimentRequest(WindowRequest):
 
 
 class SnapshotRequest(CurrentInstrumentRequest):
+    min_relevance: float = Field(
+        default=0.0,
+        ge=0,
+        le=1,
+        description="Minimum news relevance rank for both news and news_context sections.",
+    )
     bars_days: int = Field(default=365, ge=1, le=3650)
 
 
@@ -112,7 +127,7 @@ OPERATIONS: dict[str, type[BaseModel]] = {
     "job_status": JobRequest,
     "subscribe": SubscribeRequest,
 }
-INSTRUCTIONS = 'Always pass instrument when asking about a ticker (for example {"instrument":"AAPL"}); data_status without instrument only lists global providers. Use data_status first for unfamiliar instruments. Never invent coverage. Pass as_of for historical simulations. State every provider, feed, quality grade, freshness and warning in your answer; warnings are binding.'
+INSTRUCTIONS = 'Always pass instrument when asking about a ticker (for example {"instrument":"AAPL"}); data_status without instrument only lists global providers. Use data_status first for unfamiliar instruments. Never invent coverage. Pass as_of for historical simulations. State every provider, feed, quality grade, freshness and warning in your answer; warnings are binding. get_snapshot has separate news (direct company headlines) and news_context (related mentions / verified sector peers); display them separately and do not call sector peers competitors without evidence. min_relevance is a 0-1 metadata rank, not sentiment or probability.'
 
 
 def function_schemas():

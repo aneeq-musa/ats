@@ -40,5 +40,21 @@
       344
     ],
     "vendor_fetches_disabled_for_job_diagnosis": true
+  },
+  "news_relevance_followup": {
+    "result": "PASS",
+    "company_stories": 10,
+    "context_stories": 5,
+    "daily_rows": 251,
+    "snapshot_bytes": 98379,
+    "status_bytes": 11094,
+    "relevance_threshold_over_mcp": "PASS",
+    "regression_tests": 80,
+    "regression_seconds": 55.54,
+    "live_news_adapter_contracts": 3,
+    "live_seconds": 14.47,
+    "method": "metadata-rules-v1",
+    "syndicated_title_deduplication": "PASS",
+    "company_name_priority": "PASS"
   }
 }

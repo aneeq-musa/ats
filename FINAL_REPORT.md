@@ -13,7 +13,7 @@ Phases 1–5 are implemented in order with a local commit per phase. The final v
 
 ## Verification
 
-**60 regression tests passed** (41.02s), covering all **19 golden scenarios**; **10 marked live contracts passed** (20.13s). Reports: `docs/test-results.xml`, `docs/live-test-results.xml`. Upstream pandas deprecation and DuckDB Arrow-copy warnings remain; no test failures.
+**80 regression tests passed** (55.54s), covering all **19 golden scenarios**; **10 marked live contracts passed** (20.13s). Reports: `docs/test-results.xml`, `docs/live-test-results.xml`. Upstream pandas deprecation and DuckDB Arrow-copy warnings remain; no test failures.
 
 Static checks: ruff, mypy and import-linter pass. The two architecture contracts prohibit core/infrastructure imports in domain and prohibit adapter dependencies on application/transports. Docker images build on Python 3.12.12 and Postgres 17.7. The exact migration constraint and concurrent queue behavior were proven on that Postgres image.
 
@@ -74,4 +74,6 @@ See [docs/RUNBOOK.md](docs/RUNBOOK.md) for recovery, maintenance, quotas and ope
 
 The owner configuration was valid; missing instrument was a model call omission. A fully hydrated AAPL snapshot exposed a bounds bug that replaced populated sections with empty placeholders. Fixed and deployed: 251 daily candles and other sections remain inline, metadata/job history is summarized with full-detail exports, LIMITED propagates to the snapshot, and byte trimming preserves pagination. Four additional regressions pass. Cached-only analysis of jobs 91/140/344 confirms PARTIAL windows with unresolved holes; historical failures remain, and future incomplete jobs report INCOMPLETE_CHUNK instead of generic RuntimeError. No missing bars were fabricated or relabeled.
 
-Dashboard review limitation: news requests use vendor ticker filters, but there is no local primary-subject relevance ranking; min_relevance is currently unused, and raw vendor entity/relevance metadata is not retained in normalized news. The owner PDF contains mostly broader-context headlines. Marketaux sentiment is entity-symbol filtered but sparse. See docs/SYSTEM_OVERVIEW.md for the capability matrix and shareable architecture diagram.
+News relevance follow-up: the previously unused min_relevance gap is fixed. News now defaults to direct company headlines and snapshots include a separate news_context section. Vendor symbols/entities are retained; deterministic evidence ranks are filterable before limits, with per-row reasons, diagnostics and PIT regression coverage. Unsupported associations are excluded. This remains metadata-only routing: full-body semantic relevance, obscure aliases and broad independent labeling accuracy are unverified. Shared-sector context is not a claim of competitive relationship. Marketaux sentiment is unchanged.
+
+News fix validation: all 80 regression tests pass, including the 19 golden scenarios; all three modified news adapters pass their marked live contracts (14.47s). Actual Docker stdio/HTTP MCP checks pass. Default AAPL snapshot returns 10 company stories, 5 context stories and 251 daily candles, 98,379 serialized bytes. Live payload shapes are verified; independent human-labeled relevance precision/recall across many issuers/languages remains unmeasured.

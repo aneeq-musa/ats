@@ -43,3 +43,11 @@ class Instruments:
                     ("%" + query + "%",),
                 ).fetchall()
         return [Instrument.model_validate(r["record"]) for r in exact]
+
+    def news_peers(self) -> list[Instrument]:
+        # Bounded by the enriched local registry; no new vendor calls per article.
+        with connect() as conn:
+            rows = conn.execute(
+                "SELECT record FROM instruments WHERE record->>'sector' IS NOT NULL OR record->>'industry' IS NOT NULL"
+            ).fetchall()
+        return [Instrument.model_validate(row["record"]) for row in rows]

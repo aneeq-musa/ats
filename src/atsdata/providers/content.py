@@ -25,6 +25,8 @@ def article(provider, row):
         available_at=row.get("available_at", datetime.now(UTC).isoformat()),
         available_at_quality="VENDOR_VERSION_TIME" if row.get("available_at") else "OBSERVED",
         language=row.get("language", "en"),
+        related_symbols=sorted(set(row.get("related_symbols", []))),
+        entities=row.get("entities", []),
     )
 
 
@@ -60,6 +62,7 @@ class AlpacaNews:
                             publisher=raw.get("source", ""),
                             published_at=raw["created_at"],
                             available_at=raw.get("updated_at", raw["created_at"]),
+                            related_symbols=raw.get("symbols", []),
                         ),
                     )
                 )
@@ -143,6 +146,9 @@ class Finnhub:
                     summary=r.get("summary", ""),
                     publisher=r.get("source", ""),
                     published_at=datetime.fromtimestamp(r["datetime"], UTC).isoformat(),
+                    related_symbols=[
+                        v.strip() for v in r.get("related", "").split(",") if v.strip()
+                    ],
                 ),
             )
             for r in payload
@@ -181,6 +187,12 @@ class Marketaux:
                     publisher=r.get("source", ""),
                     published_at=r["published_at"],
                     language=r.get("language", "en"),
+                    related_symbols=[e["symbol"] for e in r.get("entities", []) if e.get("symbol")],
+                    entities=[
+                        {k: e.get(k) for k in ("symbol", "name", "industry", "match_score")}
+                        for e in r.get("entities", [])
+                        if e.get("symbol")
+                    ],
                 ),
             )
             news.append(row)

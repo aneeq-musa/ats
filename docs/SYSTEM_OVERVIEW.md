@@ -11,7 +11,7 @@ The backend supports multiple US stocks, ADRs and ETFs. The Apple dashboard is o
 | Reference and context | Permanent identities, symbols, exchange, CIK/FIGI, listing dates, sector/industry, description and selected historical identifiers | Provider-dependent; ambiguity and unsupported names are explicit |
 | Fundamentals | SEC reported history; seven mapped core concepts; selected deterministic TTM/ratio requests | Not every SEC tag or company-specific financial metric is normalized; snapshot shows latest core facts |
 | Earnings | SEC filing-based release evidence; Finnhub actuals, estimates and schedules | Estimates are latest-only observed snapshots; historical surprise is not a pre-release consensus backtest |
-| News | Ticker-filtered requests to Alpaca, Finnhub and Marketaux; metadata and URL deduplication | Broad vendor associations remain; no implemented primary-subject relevance filter; min_relevance currently has no effect |
+| News | Ticker-filtered requests to Alpaca, Finnhub and Marketaux; metadata and URL deduplication | Direct company headlines and related context are separated; min_relevance filters metadata evidence ranks, not full-body semantic relevance |
 | Sentiment | Marketaux score for the requested entity in an article | Sparse coverage, vendor-only, not a complete company sentiment index; article subject may be another company |
 | Events | Splits, cash/special dividends, selected spin-off/when-issued history, earnings evidence and conservative suspension handling | Not a comprehensive macro or all-company event calendar; several special cases use verified reference configuration |
 | Historical market data | Raw SIP daily/minute bars from measured provider history, aggregates, adjustments; bounded historical trade/quote windows | Free SIP data must be at least 15 minutes old; regular-session bar scope, listing dates and known gaps apply; full ten-year minute wall time remains unmeasured |
@@ -27,11 +27,11 @@ Example: ask Claude to call get_snapshot with {"instrument":"MSFT","bars_days":3
 
 ## Why the Apple news looks broad
 
-The adapters send AAPL through Alpaca's symbols filter, Finnhub's company-news symbol parameter and Marketaux's symbols parameter. Responses are saved under the requested instrument. The service merges URLs and sorts newest first, without ranking how much the story is actually about Apple. The normalized article currently drops raw vendor symbol/entity relevance metadata. The exposed min_relevance parameter is accepted but unused.
+The original Apple PDF predates the relevance fix. Adapters still request ticker-associated news from Alpaca, Finnhub and Marketaux, but normalized articles now preserve vendor symbols and compact entity evidence. `get_news` defaults to direct company headlines; `scope="context"` returns secondary mentions and evidenced sector/industry peers. `get_snapshot` has separate `news` and `news_context` sections. Unsupported associations are excluded with counts.
 
-Therefore a vendor-returned AAPL-associated article can be mainly about Nvidia, Snap or Duolingo. The PDF alone does not establish whether each story mentions Apple in its full body, and the system does not store those full bodies. Marketaux sentiment does check the entity symbol against the requested ticker, so an AAPL score is not simply Nvidia's score; it can still come from an article whose main subject is Nvidia.
+`min_relevance` is now active, inclusive and validated from 0 to 1. It filters before limits/pagination. The deterministic metadata ranking is not sentiment or a calibrated probability: direct company-name headline 0.95; ticker headline 0.90; vendor-confirmed non-generic branded prefix 0.85; summary mention 0.60; verified sector context 0.40. Each row explains its reason and evidence. Brand aliases or indirect relationships without adequate metadata may be missed; full article bodies are not fetched for classification. Peer relationships use known reference data and as_of cutoffs; a shared sector does not establish actual competition.
 
-A cleaner future feed would retain vendor entity evidence and distinguish direct company news, sector/competitor context, and unverified relevance. Such filtering is not implemented in this explanation-only follow-up. No private sentiment model is proposed.
+Marketaux sentiment still checks the entity symbol against the requested ticker. This news-routing fix does not invent, recompute or replace vendor sentiment scores. Rebuild an earlier Claude artifact to see the new sections; the old PDF cannot update itself.
 
 ## How to explain the setup
 

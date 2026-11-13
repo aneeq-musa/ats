@@ -922,20 +922,96 @@ class DataService:
         return self._content(instrument, "earnings", start=start, end=end, as_of=as_of)
 
     def get_news(
-        self, instrument, start=None, end=None, as_of=None, limit=50, min_relevance=None, **kwargs
+        self,
+        instrument,
+        start=None,
+        end=None,
+        as_of=None,
+        limit=50,
+        min_relevance=0.0,
+        scope="company",
+        **kwargs,
     ):
+        from atsdata.domain.news import VERSION, classify_article
+
+        threshold = 0.0 if min_relevance is None else min_relevance
+        if not 0 <= threshold <= 1 or scope not in ("company", "context", "all"):
+            raise ValueError("Invalid news scope or relevance threshold")
         out = self._content(instrument, "news", start=start, end=end, as_of=as_of)
-        # Retain all contributing providers on duplicate items.
-        seen: dict[str, dict] = {}
-        for row in sorted(out["data"], key=lambda r: r.get("published_at", ""), reverse=True):
-            key = row["natural_key"]
-            if key in seen:
-                seen[key].setdefault("contributing_providers", [seen[key]["provider"]]).append(
-                    row["provider"]
-                )
+        i = out["meta"]["instrument"]
+        if not i:
+            return out
+        peers = []
+        pit = parse_time(as_of, "UTC") if as_of else None
+        for peer in self.resolver.repository.news_peers():
+            if pit:
+                resolved = self.resolver.resolve(peer.instrument_id, pit)
+                if resolved["status"] == "resolved":
+                    peers.append(resolved["instrument"])
             else:
-                seen[key] = row
-        out["data"] = list(seen.values())[: min(limit, 100)]
+                peers.append(peer.model_dump(mode="json"))
+        import html
+        import re
+
+        seen: dict[str, dict] = {}
+        url_aliases: dict[str, str] = {}
+        headline_aliases: dict[tuple[str, str], str] = {}
+        for row in sorted(out["data"], key=lambda r: r.get("published_at", ""), reverse=True):
+            classified = classify_article(row, i, peers)
+            title = " ".join(re.findall(r"\w+", html.unescape(row.get("headline", "")).casefold()))
+            signature = (row.get("published_at", "")[:10], title)
+            key = url_aliases.get(row["natural_key"], row["natural_key"])
+            if key not in seen and len(title) >= 20:
+                key = headline_aliases.get(signature, key)
+            url_aliases[row["natural_key"]] = key
+            if len(title) >= 20:
+                headline_aliases[signature] = key
+            if key in seen:
+                old = seen[key]
+                urls = list(dict.fromkeys(old.get("alternate_urls", [old["url"]]) + [row["url"]]))
+                providers = list(
+                    dict.fromkeys(
+                        old.get("contributing_providers", [old["provider"]]) + [row["provider"]]
+                    )
+                )
+                if classified["relevance"] > old["relevance"]:
+                    seen[key] = classified
+                seen[key]["contributing_providers"] = providers
+                seen[key]["alternate_urls"] = urls
+            else:
+                seen[key] = classified
+        rows = list(seen.values())
+        verified = [r for r in rows if r["category"] != "unrelated"]
+        scoped = [r for r in verified if scope == "all" or r["category"] == scope]
+        selected = [r for r in scoped if r["relevance"] >= threshold]
+        out["data"] = sorted(selected, key=lambda r: r.get("published_at", ""), reverse=True)[
+            : min(limit, 100)
+        ]
+        out["meta"]["news_filter"] = {
+            "scope": scope,
+            "min_relevance": threshold,
+            "method": VERSION,
+            "evaluated_articles": len(rows),
+            "company_articles": sum(r["category"] == "company" for r in rows),
+            "context_articles": sum(r["category"] == "context" for r in rows),
+            "excluded_unverified": len(rows) - len(verified),
+            "excluded_below_threshold": sum(r["relevance"] < threshold for r in scoped),
+            "matching_articles": len(selected),
+            "returned_articles": len(out["data"]),
+        }
+        out["meta"]["warnings"].append(
+            {
+                "code": "METADATA_RELEVANCE_ONLY",
+                "message": "Deterministic headline/summary and verified-sector evidence; rank is not sentiment or probability. No full-body analysis; unsupported associations excluded. Context peers are not asserted to be competitors.",
+            }
+        )
+        if rows:
+            out["meta"]["coverage"]["status"] = "LIMITED"
+        out["meta"]["data_version"] = hashlib.sha256(
+            json.dumps(
+                [out["data"], out["meta"]["news_filter"]], sort_keys=True, default=str
+            ).encode()
+        ).hexdigest()[:24]
         return out
 
     def get_sentiment(
@@ -1180,7 +1256,7 @@ class DataService:
         out["meta"]["page"]["next"] = next_token
         return out
 
-    def get_snapshot(self, instrument, bars_days=365, **kwargs):
+    def get_snapshot(self, instrument, bars_days=365, min_relevance=0.0, **kwargs):
         if not 1 <= bars_days <= 3650:
             raise ValueError("bars_days must be between 1 and 3650")
         i, result = self.instrument(instrument)
@@ -1191,7 +1267,10 @@ class DataService:
         sections = {
             "reference": self.get_reference(instrument),
             "daily_bars": self.get_bars(instrument, "1d", start.isoformat(), end.isoformat()),
-            "news": self.get_news(instrument, limit=10),
+            "news": self.get_news(instrument, limit=10, min_relevance=min_relevance),
+            "news_context": self.get_news(
+                instrument, limit=5, scope="context", min_relevance=min_relevance
+            ),
             "fundamentals": self.get_fundamentals(instrument),
             "earnings": self.get_earnings(instrument),
             "corporate_actions": self.get_corporate_actions(

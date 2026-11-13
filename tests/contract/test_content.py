@@ -57,6 +57,17 @@ def test_news_and_vendor_sentiment_contracts():
     news, scores = Marketaux(recorded).fetch("AAPL", start, end)
     assert len(news) == 3 and scores
     assert all(-1 <= r["score"] <= 1 and r["scorer_id"] == "marketaux" for r in scores)
+    assert (
+        AlpacaNews(recorded).news("AAPL", start, end)[0]["related_symbols"]
+        == fixture("news_aapl")["news"][0]["symbols"]
+    )
+    assert "AAPL" in Finnhub(recorded).news("AAPL", start, end)[0]["related_symbols"]
+    assert all(
+        "sentiment_score" not in entity and "highlights" not in entity
+        for row in news
+        for entity in row["entities"]
+    )
+    assert any(entity.get("match_score", 0) > 1 for row in news for entity in row["entities"])
     estimates = Finnhub(recorded).earnings("AAPL", start, end)
     assert all(r["estimates"] == "LATEST_ONLY" for r in estimates)
 
@@ -77,13 +88,17 @@ def test_live_content_contract(provider):
         assert facts and e.earnings(filings)
     elif provider == "finnhub":
         assert Finnhub(s.transport).earnings("AAPL", start, end)
-        assert Finnhub(s.transport).news("AAPL", start, end)
+        rows = Finnhub(s.transport).news("AAPL", start, end)
+        assert rows and all(isinstance(r["related_symbols"], list) for r in rows)
     elif provider == "marketaux":
         news, scores = Marketaux(s.transport).fetch("AAPL", start, end)
         assert len(news) <= 3
+        assert all(isinstance(row["entities"], list) for row in news)
+        assert all("highlights" not in entity for row in news for entity in row["entities"])
         assert all(-1 <= r["score"] <= 1 for r in scores)
     elif provider == "alpaca":
-        assert AlpacaNews(s.transport).news("AAPL", start, end)
+        rows = AlpacaNews(s.transport).news("AAPL", start, end)
+        assert rows and all(isinstance(r["related_symbols"], list) for r in rows)
     else:
         result = s.transport(
             "openfigi",

@@ -117,3 +117,18 @@ Python `client.subscribe(instruments=["AAPL"], channels=["trades"])` returns a J
 A valid configuration can still produce a model call missing its required arguments. Ask explicitly: `get_snapshot({"instrument":"AAPL"})`. A `data_status` call without `instrument` intentionally returns the global provider configuration. Fully quit and restart Claude after server/schema changes so its Docker stdio process reconnects.
 
 Snapshots preserve data inline and summarize bulky coverage/job history. `meta.download` contains full detail when summarized; `meta.inline` identifies any row truncation, separately from actual dataset coverage. A LIMITED snapshot can contain populated data: inspect each section's status and warnings. Instrument status summarizes completed jobs and retains failure previews. Historical `RuntimeError` bars jobs may reflect an incomplete chunk; new jobs report `INCOMPLETE_CHUNK`. Do not relabel unexplained holes as complete.
+
+### Company news and related context
+
+`get_news` merges canonical URLs and identical normalized headlines on the same publication day, retaining alternate URLs/providers. It defaults to `scope="company"`: explicit company/ticker headline matches. `scope="context"` returns secondary company mentions and evidenced sector/industry coverage; `scope="all"` returns both. Unknown vendor associations are excluded rather than silently treated as company news. A sector peer is not automatically a competitor.
+
+```json
+{"instrument":"AAPL","scope":"company","min_relevance":0.9,"limit":20}
+{"instrument":"AAPL","scope":"context","min_relevance":0.4,"limit":20}
+```
+
+`get_snapshot` has separate `news` (up to 10 direct stories) and `news_context` (up to 5 context stories) sections. Its optional `min_relevance` applies to both. Ask Claude to render these as separate sections; restart Claude after this schema change. Existing cached stories are classified immediately; later normal refreshes retain additional vendor symbol/entity evidence.
+
+Each article includes `category`, `relevance`, `relevance_reason`, `relevance_evidence` and `relevance_method`. Version `metadata-rules-v1` uses these ordinal ranks: company name in headline 0.95; explicit/safe ticker in headline 0.90; vendor-confirmed non-generic shortened company name 0.85; company mentioned only in summary 0.60; verified sector/industry context 0.40. `min_relevance` is inclusive, validated in [0,1], and applied before row limits/cursors. Scores are neither probabilities nor sentiment. Vendor Marketaux match scores remain separate and unnormalized.
+
+This is conservative metadata routing, not full-body semantic analysis. Obscure brand aliases, non-English wording or stories with only an indirect relationship may be missed. A main story must have an explicit headline identity match; summary-only mentions stay in context. Peer context uses already-known reference data without fetching profiles for every article. Filter diagnostics report excluded and matching counts; zero matching stories does not trigger repeated ingestion. Original article versions and historical `as_of` filtering remain intact.
