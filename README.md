@@ -1,6 +1,6 @@
 # ATS data foundation
 
-Internal, two-founder US stocks/ADRs/ETFs data service. Python 3.12, Postgres 17.7, Parquet/DuckDB. REST, MCP, Python SDK and CLI share the same façade and validated requests. No web console or trading/execution code.
+Internal, two-founder US stocks/ADRs/ETFs data service. Python 3.12, Postgres 17.7, Parquet/DuckDB. REST, MCP, Python SDK and CLI share the same façade and validated requests. The local Next.js research terminal uses the REST façade for charting and strategy research.
 
 ## Start with Docker
 
@@ -18,7 +18,9 @@ Bootstrap copies the gitignored `phase0/.env` if necessary, creates a random loc
 
 The API is at `http://127.0.0.1:8000`; `/health` is unauthenticated. REST and HTTP MCP require `Authorization: Bearer <ATS_API_KEY>`. The CLI reads the container environment, so no key belongs in a command or Claude configuration.
 
-The four services are `postgres`, `app`, `worker`, and exactly one `gateway`. The worker runs separate P0/P1/P2/P3 processes and one scheduler. Postgres owns queue deduplication, shared rate reservations, budgets and gateway ownership. Bars live in `data/parquet`; Postgres uses the named `pgdata` volume. Do not scale the gateway.
+Open the [research terminal](http://127.0.0.1:3000) after Compose starts. See the [frontend guide](frontend/README.md) for intervals, strategy modules, and verification.
+
+The services are `postgres`, `app`, `worker`, `frontend`, and exactly one `gateway`. The worker runs separate P0/P1/P2/P3 processes and one scheduler. Postgres owns queue deduplication, shared rate reservations, budgets and gateway ownership. Bars live in `data/parquet`; Postgres uses the named `pgdata` volume. Do not scale the gateway.
 
 Queries can return `PENDING` with job IDs. Cold overview returns reference and hydration progress; use `data_status`/`job_status` while jobs fill data. AAPL full daily history fits one measured page; the local recorded hydration test finishes in seconds. Live vendor latency is not a promised SLA. Minute hydration proceeds newest first in the background. The ten-symbol universe controls scheduled daily maintenance; it is not an input whitelist.
 
@@ -42,7 +44,7 @@ Start Compose first. In Claude Desktop's local MCP configuration (`~/Library/App
 }
 ```
 
-Adjust the absolute Docker/repository paths if you move the checkout. Fully quit and reopen Claude Desktop. Ask it to use `data_status` for Apple, then `get_snapshot` and to state all sources, feeds, quality grades and warnings. Repeat Apple, SpaceX and historical FB/META resolution as the manual acceptance check. No UI resource is served; Claude can build its own artifact from the bounded snapshot.
+Adjust the absolute Docker/repository paths if you move the checkout. Fully quit and reopen Claude Desktop. Ask it to use `data_status` for Apple, then `get_snapshot` and to state all sources, feeds, quality grades and warnings. Repeat Apple, SpaceX and historical FB/META resolution as the manual acceptance check. The MCP server serves structured data. The separate Next.js terminal provides the local browser interface.
 
 This stdio connection uses the existing app container's environment. Vendor keys stay out of Claude's configuration. HTTP MCP is also available at `/mcp` for authenticated clients. An actual SDK client exercised all 16 tools and both Docker transports; the negotiated Docker protocol was `2025-11-25`. Your actual Claude app rendering remains an owner check. The configuration approach follows the [official local-server guide](https://modelcontextprotocol.io/docs/2026-07-28/develop/connect-local-servers).
 
@@ -59,7 +61,7 @@ docker compose exec -T app ats get_ticks '{"instrument":"AAPL","kind":"trades","
 docker compose exec -T app ats subscribe '{"instruments":["AAPL"],"channels":["trades"]}'
 ```
 
-The subscription is a five-minute renewable lease. `bars_1m` shares a trades slot; quotes consume another upstream channel slot. The 31st slot returns `LIVE_LIMIT_REACHED`. Live IEX data is a single exchange and is never labelled SIP. Tick requests are bounded to 60 seconds/5,000 rows, cached for 30 days with LRU eviction. Supply the returned vendor token as `page_token` for tick continuation; supply an opaque signed `cursor` for other paginated tool results.
+The subscription is a five-minute renewable lease. `bars_1m` shares a trades slot; quotes consume another upstream channel slot. The 31st slot returns `LIVE_LIMIT_REACHED`. Live IEX data is a single exchange and is never labelled SIP. Tick requests are bounded to 60 seconds/5,000 rows, cached for 30 days with LRU eviction. For ticks, `meta.page.next_page_token` continues to the next vendor page after all rows of the current page have been read. A signed inline cursor pages through the current result, and the signed download contains the full vendor page.
 
 Large tool results have a signed one-hour download URL (Parquet for bars, JSON otherwise), with metadata alongside. REST downloads require the consumer bearer key. Raw bar rows remain canonical; `get_snapshot` projects daily candles and latest core facts to keep dashboard results bounded. Every snapshot section retains its status and provenance.
 

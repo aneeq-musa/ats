@@ -37,6 +37,9 @@ class Bounds:
 
     def apply(self, envelope, operation, arguments):
         data = envelope["data"]
+        if operation == "get_ticks":
+            # Inline cursors paginate this vendor page. Its successor is a separate token.
+            envelope["meta"]["page"]["next_page_token"] = envelope["meta"]["page"].get("next")
         cursor = arguments.get("cursor")
         args = {k: v for k, v in arguments.items() if k != "cursor"}
         request_hash = hashlib.sha256(serialize([operation, args]).encode()).hexdigest()
@@ -68,7 +71,12 @@ class Bounds:
         large_list = isinstance(full, list) and len(full) > maximum
         if oversized or large_list:
             export_id = uuid4().hex
-            if operation == "get_bars" and isinstance(full, list) and full:
+            if (
+                operation == "get_bars"
+                and args.get("export_format") != "json"
+                and isinstance(full, list)
+                and full
+            ):
                 name = export_id + ".parquet"
                 pq.write_table(pa.Table.from_pylist(full), self.root / name, compression="zstd")
             else:
@@ -109,7 +117,16 @@ class Bounds:
                 }
                 break
             parent, key, rows = max(candidates, key=lambda c: len(serialize(c[2]).encode()))
-            parent[key] = rows[: max(1, len(rows) // 2)]
+            keep = max(1, len(rows) // 2)
+            if operation == "get_snapshot":
+                # A nearly full snapshot can still fit most chart bars. Trim only the
+                # overflowing suffix, then recheck after adding the inline marker.
+                excess = len(serialize(envelope).encode()) - limit
+                keep = len(rows)
+                while excess > 0 and keep > 1:
+                    keep -= 1
+                    excess -= len(serialize(rows[keep]).encode()) + 1
+            parent[key] = rows[:keep]
             parent["meta"]["inline"] = {
                 "truncated": True,
                 "rows": len(parent[key]),

@@ -11,6 +11,7 @@ services:
       POSTGRES_USER: ats
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ats_local}
       POSTGRES_DB: ats
+    ports: ["127.0.0.1:5433:5432"]  # loopback only: reach via SSH tunnel on a VM
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -49,5 +50,13 @@ services:
     volumes: ["./data/parquet:/data/parquet"]
     depends_on:
       postgres: {condition: service_healthy}
+  frontend:
+    build: ./frontend
+    environment:
+      ATS_API_URL: http://app:8000
+      ATS_RESEARCH_MODULES: ${ATS_RESEARCH_MODULES-strategy,validation}
+      ATS_API_KEY: ${ATS_API_KEY}
+    ports: ["127.0.0.1:${ATS_UI_PORT:-3000}:3000"]
+    depends_on: [app]
 volumes:
   pgdata:

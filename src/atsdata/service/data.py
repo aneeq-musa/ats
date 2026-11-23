@@ -431,7 +431,7 @@ class DataService:
                         }
                     )
             else:
-                for chunk in monthly_chunks(span.start, span.end):
+                for chunk in ([span] if tf == "1d" else monthly_chunks(span.start, span.end)):
                     jobs.append(
                         self.queue.enqueue(
                             "bars",

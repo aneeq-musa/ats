@@ -124,3 +124,41 @@ def test_incomplete_worker_chunk_has_safe_specific_error_code():
     with pytest.raises(IncompleteChunk) as caught:
         _handle(service, {"kind": "bars", "payload": {"instrument": "AAPL", "timeframe": "1m"}})
     assert caught.value.code == "INCOMPLETE_CHUNK"
+
+
+def test_tick_export_keeps_vendor_token_separate_from_inline_cursor(tmp_path):
+    bounds = Bounds(tmp_path, "test-key", {"max_inline_rows": 2, "max_response_bytes": 250000})
+    original = envelope([{"price": i} for i in range(4)], status="PARTIAL")
+    original["meta"]["page"]["next"] = "vendor-continuation"
+    out = bounds.apply(original, "get_ticks", {"instrument": "AAPL"})
+    assert len(out["data"]) == 2
+    assert out["meta"]["page"]["next_page_token"] == "vendor-continuation"
+    assert bounds.verify(out["meta"]["page"]["next"])["offset"] == 2
+    token = out["meta"]["download"]["url"].split("/")[-1]
+    exported = json.loads(bounds.download(token).read_text())
+    assert len(exported["data"]) == 4
+    assert exported["meta"]["page"]["next_page_token"] == "vendor-continuation"
+
+
+def test_snapshot_near_byte_limit_keeps_most_chart_bars(tmp_path):
+    rows = [{"close": i, "comment": "x" * 512} for i in range(100)]
+    result = envelope({"daily_bars": envelope(rows)})
+    budget = len(serialize(result).encode()) - 1000
+    bounds = Bounds(
+        tmp_path, "test-key", {"max_inline_rows": 500, "max_response_bytes": 50000 + 2 * budget}
+    )
+    compact = bounds.apply(result, "get_snapshot", {"instrument": "AAPL"})
+    assert len(serialize(compact).encode()) <= budget
+    bars = compact["data"]["daily_bars"]
+    assert 90 < len(bars["data"]) < 100
+    assert bars["meta"]["inline"]["total_rows"] == 100
+
+
+def test_full_bar_json_export_contains_rows_beyond_inline_limit(tmp_path):
+    bounds = Bounds(tmp_path, "test-key", {"max_inline_rows": 2, "max_response_bytes": 250000})
+    rows = [{"close": i} for i in range(6)]
+    out = bounds.apply(envelope(rows), "get_bars", {"instrument": "MSFT", "export_format": "json"})
+    assert out["data"] == rows[:2]
+    handle = out["meta"]["download"]
+    assert handle["rows"] == 6
+    assert json.loads(bounds.download(handle["url"].split("/")[-1]).read_text())["data"] == rows
