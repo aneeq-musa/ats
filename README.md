@@ -20,6 +20,8 @@ The API is at `http://127.0.0.1:8000`; `/health` is unauthenticated. REST and HT
 
 Open the [research terminal](http://127.0.0.1:3000) after Compose starts. See the [frontend guide](frontend/README.md) for intervals, strategy modules, and verification.
 
+For a separate read-only instrument, bar, and operational inventory, see the [ATS-dashboard guide](ATS-dashboard/README.md). It documents how to start and refresh the local dashboard and explains the limits of its coverage and health indicators.
+
 The services are `postgres`, `app`, `worker`, `frontend`, and exactly one `gateway`. The worker runs separate P0/P1/P2/P3 processes and one scheduler. Postgres owns queue deduplication, shared rate reservations, budgets and gateway ownership. Bars live in `data/parquet`; Postgres uses the named `pgdata` volume. Do not scale the gateway.
 
 Queries can return `PENDING` with job IDs. Cold overview returns reference and hydration progress; use `data_status`/`job_status` while jobs fill data. AAPL full daily history fits one measured page; the local recorded hydration test finishes in seconds. Live vendor latency is not a promised SLA. Minute hydration proceeds newest first in the background. The ten-symbol universe controls scheduled daily maintenance; it is not an input whitelist.
