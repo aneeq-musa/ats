@@ -1,4 +1,4 @@
-import { dayKey, type Bar } from './market.ts';
+import { dayKey, seconds, zone, type Bar, type Interval } from './market.ts';
 
 // Intraday buckets are anchored to the regular session open, including 15-minute bars.
 export function aggregate(rows: Bar[], width: number, origin: number, expected?: number): Bar[] {
@@ -44,4 +44,24 @@ export function calendarBars(rows: Bar[], interval: '1w' | '1M'): Bar[] {
     previous = key;
   }
   return result;
+}
+
+const sessionClock = new Intl.DateTimeFormat('en-GB', {
+  timeZone: zone, hourCycle: 'h23', hour: '2-digit', minute: '2-digit', second: '2-digit',
+});
+
+export function aggregateSessions(rows: Bar[], interval: Interval) {
+  const days = new Map<string, Bar[]>();
+  for (const row of rows) {
+    const day = dayKey(row.t);
+    const session = days.get(day);
+    if (session) session.push(row);
+    else days.set(day, [row]);
+  }
+  return [...days.values()].flatMap((session) => {
+    const first = session[0].t;
+    const [h, m, s] = sessionClock.format(first).split(':').map(Number);
+    const origin = Math.floor(first / 1000) * 1000 - ((h * 60 + m - 570) * 60 + s) * 1000;
+    return aggregate(session, seconds[interval] * 1000, origin, interval === '2s' ? undefined : seconds[interval] / 60);
+  });
 }

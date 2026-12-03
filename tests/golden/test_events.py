@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 
 
 def actions(service, symbol, a, b):
@@ -100,6 +100,19 @@ def test_15_halt_hole_no_refetch_loop(service):
     holes = service.data_status("SPY")["data"]["holes"]
     assert any(h["reason"] == "HALT" and h["minutes"] == 14 for h in holes)
     assert len(first["data"]) == 16
+
+
+def test_data_status_reports_oldest_stored_bar_by_timeframe_and_feed(service):
+    result = service.get_bars("AAPL", "1d", "2025-04-01", "2025-04-04", max_wait_ms=30000)
+    assert result["data"]
+    status = service.data_status("AAPL", dataset="bars")["data"]
+    bounds = status["bar_bounds"]
+    assert set(bounds) == {"bars_1d"}
+    assert set(bounds["bars_1d"]) == {"SIP"}
+    assert datetime.fromisoformat(bounds["bars_1d"]["SIP"]["oldest_bar_at"]) == datetime.fromisoformat(
+        result["data"][0]["ts"]
+    )
+    assert "bar_bounds" not in service.data_status("AAPL", dataset="news")["data"]
 
 
 def test_16_dst(service):

@@ -11,7 +11,8 @@ import {
 import { pineExample, runPine } from '@/lib/research/pine';
 import { savePine } from '@/lib/research/pine-library';
 import type { Marker, Study } from '@/lib/research/studies';
-import { useStudies } from '../workbench/study-picker';
+import type { ChartPreview, ChartTrade } from '@/components/charts/chart-data';
+import type { HistoryMetadata } from '@/lib/chart-history';
 import StrategyChart from './strategy-chart';
 import RulesBuilder from './rules-builder';
 import PineEditor from './pine-editor';
@@ -26,6 +27,7 @@ type AppliedScript = {
 
 export default function Builder({
   data,
+  historyMetadata,
   session,
   idea,
   validationEnabled,
@@ -34,6 +36,7 @@ export default function Builder({
   editWindow,
 }: {
   data: ChartData;
+  historyMetadata: HistoryMetadata;
   session: Session;
   idea: string;
   validationEnabled: boolean;
@@ -49,7 +52,6 @@ export default function Builder({
   const [status, setStatus] = useState('');
   const [located, setLocated] = useState<{ window: string; time: number; click: number }>();
   const window = sessionQuery(session);
-  const { active, layers, toggle } = useStudies(catalog, data.bars, session.interval);
   const appliedState = useMemo(() => {
     if (!applied) return {};
     if (applied.bars === data.bars && applied.interval === session.interval)
@@ -64,6 +66,16 @@ export default function Builder({
     }
   }, [applied, data.bars, session.interval]);
   const result = appliedState.result;
+  const report = result?.report;
+  const pineTrades = useMemo(() => report?.trades.map((trade, index) => ({
+    ...trade, id: String(index),
+  })), [report]);
+  const pineMarkers = useMemo(() => {
+    if (!report?.open) return [];
+    const { entry, side } = report.open;
+    const marker = report.markers.findLast((item) => item.t === entry.t && item.kind === (side === 1 ? 'buy' : 'sell'));
+    return marker ? [marker] : [];
+  }, [report]);
   const dirty = applied?.source !== source;
   function run() {
     try {
@@ -86,21 +98,21 @@ export default function Builder({
       setStatus('Browser storage is unavailable. The script could not be saved.');
     }
   }
-  function chart(markers: Marker[], includePine: boolean) {
+  function chart(includePine: boolean, markers?: Marker[], trades?: ChartTrade[], previews?: ChartPreview[]) {
     const mark = located?.window === window && includePine ? located : undefined;
     return (
       <StrategyChart
-        key={`${window}-${mark?.click ?? 0}`}
+        key={window}
         data={data}
         session={session}
         catalog={catalog}
-        active={active}
-        toggle={toggle}
-        layers={
-          includePine && result?.layer.traces.length ? [...layers, result.layer] : layers
-        }
+        historyMetadata={historyMetadata}
+        pineLayer={includePine ? result?.layer : undefined}
         markers={markers}
+        trades={trades}
+        previews={previews}
         markedTime={mark?.time}
+        markRevision={mark?.click}
         update={update}
         editWindow={editWindow}
       />
@@ -119,7 +131,7 @@ export default function Builder({
       {mode === 'pine' ? (
         <>
           <div className="strategy-grid">
-            {chart(result?.report?.markers ?? [], true)}
+            {chart(true, pineMarkers, pineTrades)}
             <PineEditor
               source={source}
               setSource={(value) => {
@@ -154,7 +166,7 @@ export default function Builder({
             title={result?.title}
             session={session}
             currency={data.currency}
-            bars={data.bars.length}
+            bars={data.bars}
             onLocate={(time) => {
               setLocated((prev) => ({ window, time, click: (prev?.click ?? 0) + 1 }));
               document
@@ -170,7 +182,7 @@ export default function Builder({
           session={session}
           idea={idea}
           validationEnabled={validationEnabled}
-          renderChart={(markers) => chart(markers, false)}
+          renderChart={(trades, previews) => chart(false, undefined, trades, previews)}
         />
       )}
     </div>

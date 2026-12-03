@@ -1,17 +1,52 @@
 import 'server-only';
 import { readFoundation, readDataExport } from './client';
-import { aggregate, calendarBars } from './aggregate';
+import { aggregateSessions, calendarBars } from './aggregate';
 import {
   emptyChart,
   historyStart,
   isCalendar,
-  seconds,
   zone,
   type Bar,
   type ChartData,
+  type Interval,
   type Session,
   type Source,
 } from './market';
+
+import { periodStart, type HistoryMetadata } from './chart-history';
+
+type ChartWindow = { start: string; end: string };
+const chartFeed = 'SIP';
+type DataStatus = {
+  bar_bounds?: Record<string, Record<string, { oldest_bar_at?: string }>>;
+  datasets?: Record<string, unknown>;
+};
+
+export async function loadHistoryMetadata(symbol: string, interval: Interval, signal?: AbortSignal): Promise<HistoryMetadata> {
+  if (interval === '2s') return {};
+  const dataset = isCalendar(interval) ? 'bars_1d' : 'bars_1m';
+  try {
+    const status = await readFoundation<{ data: DataStatus; meta: { download?: { url: string } } }>(
+      'data_status', { instrument: symbol, dataset: 'bars' }, signal,
+    );
+    const oldest = Date.parse(status.data.bar_bounds?.[dataset]?.[chartFeed]?.oldest_bar_at ?? '');
+    if (Number.isFinite(oldest)) return { oldestStored: oldest };
+    // Older API deployments expose coverage windows in the full status export.
+    const full = status.meta.download ? await readDataExport<{ data: DataStatus }>(status.meta.download.url, signal) : status;
+    const ranges = full.data.datasets?.[dataset];
+    let earliest = Infinity;
+    if (Array.isArray(ranges)) {
+      for (const range of ranges) {
+        if (range?.feed !== chartFeed || range?.status !== 'COMPLETE' || typeof range.from !== 'string') continue;
+        const start = Date.parse(range.from);
+        if (Number.isFinite(start)) earliest = Math.min(earliest, start);
+      }
+    }
+    return Number.isFinite(earliest) ? { coverageStart: earliest } : {};
+  } catch {
+    return {};
+  }
+}
 
 type Row = {
   ts: string;
@@ -38,7 +73,12 @@ type Envelope = {
     inline?: { truncated?: boolean };
   };
 };
-export async function loadChart(s: Session, queueMissing = false): Promise<ChartData> {
+export async function loadChart(
+  s: Session,
+  queueMissing = false,
+  page?: ChartWindow,
+  signal?: AbortSignal,
+): Promise<ChartData> {
   const ticking = s.interval === '2s';
   const daily = isCalendar(s.interval);
   const startMinute = Number(s.time.slice(0, 2)) * 60 + Number(s.time.slice(3));
@@ -47,22 +87,23 @@ export async function loadChart(s: Session, queueMissing = false): Promise<Chart
     .map((n) => String(n).padStart(2, '0'))
     .join(':');
   const day = Date.parse(s.date);
-  const window = daily
+  const { start, end } = page ?? (daily
     ? {
-        start: historyStart(s),
+        start: s.from ?? periodStart(historyStart(s), s.interval),
         end: new Date(day + 86400000).toISOString().slice(0, 10),
       }
-    : { start: s.date + 'T' + s.time, end: s.date + 'T' + endTime };
+    : { start: s.date + 'T' + s.time, end: s.date + 'T' + endTime });
   const args = {
     instrument: s.symbol,
-    ...window,
+    start,
+    end,
     timezone: zone,
     ...(ticking
       ? { kind: 'trades', limit: 5000 }
       : {
           timeframe: daily ? '1d' : '1m',
           export_format: 'json',
-          feed: 'SIP',
+          feed: chartFeed,
           adjustment: 'RAW',
           max_wait_ms: queueMissing ? 0 : 30000,
         }),
@@ -80,11 +121,11 @@ export async function loadChart(s: Session, queueMissing = false): Promise<Chart
         ...args,
         page_token: token,
         cursor,
-      });
+      }, signal);
       for (const source of result.meta.provenance) sources.set(JSON.stringify(source), source);
       for (const w of result.meta.warnings) warnings.add(w.code + ' · ' + w.message);
       if (result.meta.download) {
-        const full = await readDataExport<{ data: Row[] }>(result.meta.download.url);
+        const full = await readDataExport<{ data: Row[] }>(result.meta.download.url, signal);
         if (!Array.isArray(full.data) || full.data.length !== result.meta.download.rows) {
           throw new Error('Incomplete price data export.');
         }
@@ -128,20 +169,7 @@ export async function loadChart(s: Session, queueMissing = false): Promise<Chart
       )
       .filter((b) => Object.values(b).every((v) => typeof v === 'boolean' || Number.isFinite(v)))
       .sort((a, b) => a.t - b.t);
-    if (!daily && bars.length) {
-      const open = new Date(bars[0].t).toLocaleTimeString('en-GB', {
-        timeZone: zone,
-        hourCycle: 'h23',
-      });
-      const [h, m, sec] = open.split(':').map(Number);
-      const origin = Math.floor(bars[0].t / 1000) * 1000 - ((h * 60 + m - 570) * 60 + sec) * 1000;
-      bars = aggregate(
-        bars,
-        seconds[s.interval] * 1000,
-        origin,
-        ticking ? undefined : seconds[s.interval] / 60,
-      );
-    }
+    if (!daily) bars = aggregateSessions(bars, s.interval);
     if (s.interval === '1w' || s.interval === '1M') bars = calendarBars(bars, s.interval);
     const capped = Boolean(token || cursor);
     if (capped) {

@@ -12,6 +12,9 @@ function isStudy(value: unknown): value is Study {
     ) &&
     typeof row.color === 'string' &&
     /^#[\da-f]{6}$/i.test(row.color) &&
+    (row.defaultVisible === undefined || typeof row.defaultVisible === 'boolean') &&
+    (row.multiplier === undefined ||
+      (typeof row.multiplier === 'number' && Number.isFinite(row.multiplier) && row.multiplier > 0)) &&
     (row.length === undefined ||
       (typeof row.length === 'number' &&
         Number.isInteger(row.length) &&

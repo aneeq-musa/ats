@@ -1,57 +1,59 @@
 'use client';
-import { useCallback, useState } from 'react';
-import { ChartCandlestick, Maximize2, Minus, Plus, Waves } from 'lucide-react';
+import { useMemo } from 'react';
+import { ChartCandlestick, Waves } from 'lucide-react';
 import {
-  historyStart,
-  intervals,
-  isCalendar,
   price,
   type ChartData,
   type Session,
 } from '@/lib/market';
 import type { Layer, Marker, Study } from '@/lib/research/studies';
-import PricePlot from '../workbench/price-plot';
-import StudyPicker, { StudyChips } from '../workbench/study-picker';
-import { fitView, zoomView, type View } from '../workbench/viewport';
+import MarketChart from '@/components/charts/market-chart';
+import type { ChartPreview, ChartTrade } from '@/components/charts/chart-data';
+import ChartTimeControls from '@/components/charts/chart-time-controls';
+import { useChartHistory } from '@/components/charts/use-chart-history';
+import type { HistoryMetadata } from '@/lib/chart-history';
+import StudyPicker, { StudyChips, useStudies } from '@/components/charts/study-picker';
 
 export default function StrategyChart({
-  data,
+  data: initial,
+  historyMetadata,
   session,
   catalog,
-  active,
-  toggle,
-  layers,
+  pineLayer,
   markers,
+  trades,
+  previews,
   markedTime,
+  markRevision,
   editWindow,
   update,
 }: {
   data: ChartData;
   session: Session;
   catalog: Study[];
-  active: Study[];
-  toggle: (id: string) => void;
-  layers: Layer[];
-  markers: Marker[];
+  historyMetadata: HistoryMetadata;
+  pineLayer?: Layer;
+  markers?: Marker[];
+  trades?: ChartTrade[];
+  previews?: ChartPreview[];
   markedTime?: number;
+  markRevision?: number;
   editWindow: () => void;
   update: (session: Partial<Session>) => void;
 }) {
-  const total = data.bars.length;
-  const [window, setWindow] = useState<View | null>(null);
-  const view = window
-    ? fitView(total, window.count, window.start)
-    : { start: 0, count: total };
-  const { start } = view;
-  const visible = data.bars.slice(start, start + view.count);
-  const zoom = useCallback(
-    (factor: number, anchor = 0.5) => {
-      setWindow(zoomView(total, { count: view.count, start }, factor, anchor));
-    },
-    [total, start, view.count],
-  );
+  const { history, data } = useChartHistory(initial, session, historyMetadata);
+  const { active, layers, toggle, setStudies } = useStudies(catalog, data.bars, session.interval);
+  const chartLayers = useMemo(() => {
+    if (!pineLayer?.traces.length) return layers;
+    const earlier = new Array<number>(data.bars.length - initial.bars.length).fill(NaN);
+    return [...layers, {
+      ...pineLayer,
+      traces: pineLayer.traces.map((trace) => ({ ...trace, values: [...earlier, ...trace.values] })),
+    }];
+  }, [layers, pineLayer, data.bars.length, initial.bars.length]);
+  const total = initial.bars.length;
   const last = data.bars.at(-1);
-  const pine = layers.find((layer) => layer.id === 'pine');
+  const pine = pineLayer;
   return (
     <section className="card strategy-chart" aria-labelledby="strategy-price-chart">
       <div className="strategy-chart-head">
@@ -75,53 +77,8 @@ export default function StrategyChart({
       </div>
       <div className="strategy-chart-toolbar">
         <div className="strategy-chart-controls">
-          <select
-            aria-label="Candle interval"
-            value={session.interval}
-            onChange={(e) => {
-              const interval = intervals.find((value) => value === e.target.value);
-              if (interval)
-                update({
-                  interval,
-                  from: isCalendar(interval) ? historyStart(session) : undefined,
-                  span: isCalendar(interval) || interval === '2s' ? undefined : session.span,
-                });
-            }}
-          >
-            {intervals.map((value) => (
-              <option key={value} value={value}>
-                {value === '1w' ? 'Weekly' : value === '1M' ? 'Monthly' : value}
-              </option>
-            ))}
-          </select>
-          <StudyPicker catalog={catalog} active={active} toggle={toggle} />
-        </div>
-        <div className="strategy-chart-controls strategy-zoom">
-          <button
-            className="iconicon"
-            aria-label="Zoom out"
-            disabled={view.count >= total}
-            onClick={() => zoom(2)}
-          >
-            <Minus size={15} />
-          </button>
-          <button
-            className="iconicon"
-            aria-label="Zoom in"
-            disabled={view.count <= 1}
-            onClick={() => zoom(0.5)}
-          >
-            <Plus size={15} />
-          </button>
-          <button
-            className="iconicon"
-            aria-label="Fit range"
-            title="Fit range"
-            disabled={!window}
-            onClick={() => setWindow(null)}
-          >
-            <Maximize2 size={14} />
-          </button>
+          <ChartTimeControls session={session} update={update} />
+          <StudyPicker catalog={catalog} active={active} toggle={toggle} setStudies={setStudies} />
         </div>
       </div>
       <StudyChips active={active} toggle={toggle} />
@@ -136,18 +93,17 @@ export default function StrategyChart({
         </div>
       ) : null}
       {last ? (
-        <PricePlot
-          bars={visible}
+        <MarketChart
+          symbol={session.symbol}
+          bars={data.bars}
           interval={session.interval}
-          layers={layers}
-          start={start}
+          layers={chartLayers}
+          history={history}
           markers={markers}
+          trades={trades}
+          previews={previews}
           markedTime={markedTime}
-          line={false}
-          large={false}
-          research
-          onZoom={zoom}
-          onPan={(by) => setWindow(fitView(total, view.count, start + by))}
+          markRevision={markRevision}
         />
       ) : (
         <div className="empty strategy-empty">
@@ -166,11 +122,12 @@ export default function StrategyChart({
       )}
       <div className="strategy-chart-foot">
         <span>
-          {total.toLocaleString()} candles · {data.status.toLowerCase()} coverage
+          {total.toLocaleString()} candles · {initial.status.toLowerCase()} coverage
         </span>
-        {markers.length > 0 && (
+        {(!!markers?.length || !!trades?.length) && (
           <span className="pine-marker-key">
             <i className="pos">▲</i> Buy <i className="neg">▼</i> Short <i>●</i> Exit
+            {trades?.some((trade) => trade.outcome) && <> <i className="pos">●</i> Target <i className="neg">■</i> Stop</>}
           </span>
         )}
       </div>

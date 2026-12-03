@@ -1,5 +1,5 @@
 import { BarChart3, Check, ChevronDown, Database, ShieldCheck } from 'lucide-react';
-import { price, volume, trend, timeLabel, type Interval, type ChartData } from '@/lib/market';
+import { dateLabel, dayKey, isCalendar, price, volume, trend, timeLabel, type Interval, type ChartData } from '@/lib/market';
 const human = (s: string) => s.toLowerCase().replaceAll('_', ' ');
 export default function WindowSummary({
   data: d,
@@ -15,6 +15,9 @@ export default function WindowSummary({
     low = Math.min(...bars.map((b) => b.low));
   const total = bars.reduce((n, b) => n + b.volume, 0);
   const sourceNames = [...new Set(d.sources.map((p) => p.provider))].join(', ');
+  const format = (time: number) => isCalendar(interval)
+    ? timeLabel(time, interval)
+    : dateLabel(dayKey(time)) + ' · ' + timeLabel(time, interval);
   const stat = (n: number) => (last ? price(n) : '—');
   return (
     <aside className="rightcol">
@@ -30,7 +33,7 @@ export default function WindowSummary({
         <div className="statsbody">
           {last && (
             <p className="visible-period">
-              {timeLabel(first.t, interval)} – {timeLabel(last.endT ?? last.t, interval)}
+              {format(first.t)} – {format(last.endT ?? last.t)}
             </p>
           )}
           <div className="metrics">

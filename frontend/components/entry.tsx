@@ -1,4 +1,4 @@
-import { loadChart } from '@/lib/foundation';
+import { loadChart, loadHistoryMetadata } from '@/lib/foundation';
 import { defaultSession, parseSession } from '@/lib/market';
 import { modules, type ModuleId } from '@/modules/registry';
 import { notFound } from 'next/navigation';
@@ -25,14 +25,16 @@ export default async function Entry({
     if (typeof value === 'string') query.set(key, value);
   const parsed = parseSession(query);
   const session = parsed ?? defaultSession();
-  const [initial, catalog] = tool === 'validation' ? [undefined, []] : await Promise.all([
+  const [initial, catalog, historyMetadata] = tool === 'validation' ? [undefined, [], {}] as const : await Promise.all([
     loadChart(session, true),
     loadIndicatorCatalog(),
+    loadHistoryMetadata(session.symbol, session.interval),
   ]);
   return (
     <Terminal
       tool={tool}
-      catalog={catalog}
+      catalog={catalog.slice()}
+      historyMetadata={historyMetadata}
       session={session}
       enabled={enabled}
       initial={initial}

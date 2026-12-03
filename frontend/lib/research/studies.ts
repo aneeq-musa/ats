@@ -7,6 +7,8 @@ export type Study = {
   group: string;
   study: string;
   length?: number;
+  multiplier?: number;
+  defaultVisible?: boolean;
   color: string;
 };
 export type Series = number[];
@@ -16,6 +18,7 @@ export type Trace = {
   color: string;
   histogram?: boolean;
   style?: 'dots';
+  colors?: (string | undefined)[];
 };
 export type Layer = {
   id: string;
@@ -24,6 +27,8 @@ export type Layer = {
   traces: Trace[];
   profile?: { color: string; bins: { low: number; high: number; volume: number }[] };
   bounds?: [number, number];
+  levels?: { label: string; price: number; color: string; dotted?: boolean }[];
+  zone?: ({ upper: number; lower: number; direction: 1 | -1 } | null)[];
 };
 export type Marker = { t: number; kind: 'buy' | 'sell' | 'exit'; label: string };
 
@@ -140,6 +145,15 @@ export function buildStudy(study: Study, bars: Bar[], interval: Interval): Layer
     case 'sma':
       overlay(sma(c, n));
       break;
+    case 'sma-high':
+    case 'sma-low': {
+      const values = sma(study.study === 'sma-high' ? h : l, n);
+      overlay(values);
+      layer.traces[0].colors = values.map((value, i) => (
+        value > values[i - 1] ? '#00ff13' : value < values[i - 1] ? '#ff0000' : study.color
+      ));
+      break;
+    }
     case 'ema':
       overlay(smooth(c, n));
       break;
@@ -151,6 +165,7 @@ export function buildStudy(study: Study, bars: Bar[], interval: Interval): Layer
       break;
     case 'vwap':
       overlay(vwap(bars, interval, mixed));
+      layer.label = 'VWAP (loaded bars)';
       break;
     case 'rsi':
       add(rsi(c, n));
@@ -282,6 +297,24 @@ export function buildStudy(study: Study, bars: Bar[], interval: Interval): Layer
         );
       break;
     }
+    case 'support-resistance':
+      layer.overlay = true;
+      if (bars.length) layer.levels = [
+        { label: 'Support', price: Math.min(...l.slice(-n)), color: '#27cc18' },
+        { label: 'Resistance', price: Math.max(...h.slice(-n)), color: '#ff0000' },
+      ];
+      break;
+    case 'fibonacci-levels': {
+      layer.overlay = true;
+      if (!bars.length) break;
+      const high = h.reduce((max, value) => Math.max(max, value));
+      const low = l.reduce((min, value) => Math.min(min, value));
+      layer.levels = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1].map((ratio) => ({
+        label: `Fib ${Number((ratio * 100).toFixed(1))}%`, price: high - (high - low) * ratio,
+        color: study.color, dotted: true,
+      }));
+      break;
+    }
     case 'profile': {
       layer.overlay = true;
       if (!bars.length) break;
@@ -308,22 +341,32 @@ export function buildStudy(study: Study, bars: Bar[], interval: Interval): Layer
     }
     case 'supertrend': {
       const atr = smooth(trueRange(bars), n, true);
-      let upper = Infinity,
-        lower = -Infinity,
-        up = false;
-      overlay(
-        bars.map((b, i) => {
-          if (!Number.isFinite(atr[i])) return NaN;
-          const mid = (b.high + b.low) / 2,
-            prev = c[i - 1];
-          const nextUpper = mid + 3 * atr[i],
-            nextLower = mid - 3 * atr[i];
-          upper = nextUpper < upper || prev > upper ? nextUpper : upper;
-          lower = nextLower > lower || prev < lower ? nextLower : lower;
-          up = up ? b.close >= lower : b.close > upper;
-          return up ? lower : upper;
-        }),
-      );
+      const multiplier = study.multiplier ?? 3;
+      const zone: NonNullable<Layer['zone']> = [];
+      let upper = Infinity;
+      let lower = -Infinity;
+      let direction: 1 | -1 = 1;
+      overlay(bars.map((bar, i) => {
+        if (!Number.isFinite(atr[i])) {
+          zone.push(null);
+          return NaN;
+        }
+        const mid = (bar.high + bar.low) / 2;
+        const nextUpper = mid + multiplier * atr[i];
+        const nextLower = mid - multiplier * atr[i];
+        const previous = c[i - 1];
+        upper = nextUpper < upper || previous > upper ? nextUpper : upper;
+        lower = nextLower > lower || previous < lower ? nextLower : lower;
+        if (zone[i - 1]) {
+          if (bar.close > upper) direction = 1;
+          else if (bar.close < lower) direction = -1;
+        }
+        const value = direction === 1 ? lower : upper;
+        zone.push({ upper: value + atr[i] / 2, lower: value - atr[i] / 2, direction });
+        return value;
+      }));
+      layer.label = `${study.short} (${n}, ${multiplier})`;
+      layer.zone = zone;
       break;
     }
   }

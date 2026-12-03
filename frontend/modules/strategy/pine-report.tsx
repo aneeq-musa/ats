@@ -1,6 +1,8 @@
+import { useMemo } from 'react';
 import { ChartNoAxesCombined } from 'lucide-react';
-import { price, timeLabel, type Session } from '@/lib/market';
-import type { Backtest } from '@/lib/research/pine-backtest';
+import { price, timeLabel, type Bar, type Session } from '@/lib/market';
+import { markToMarket, type Backtest } from '@/lib/research/pine-backtest';
+import EquityChart from '@/components/charts/equity-chart';
 
 const money = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 2,
@@ -19,10 +21,11 @@ export default function PineReport({
   report?: Backtest;
   session: Session;
   title?: string;
-  bars: number;
+  bars: Bar[];
   currency: string;
   onLocate: (time: number) => void;
 }) {
+  const performance = useMemo(() => report ? markToMarket(bars, report) : [], [bars, report]);
   const trades = report?.trades ?? [];
   const wins = trades.filter((trade) => trade.pnl > 0).length;
   const losses = trades.filter((trade) => trade.pnl < 0).length;
@@ -35,11 +38,11 @@ export default function PineReport({
         </h2>
         {title && (
           <span className="helper">
-            {title} · {bars.toLocaleString()} candles
+            {title} · {bars.length.toLocaleString()} candles
           </span>
         )}
       </div>
-      {report && bars ? (
+      {report && bars.length ? (
         <>
           <dl className="pine-metrics">
             <div>
@@ -62,12 +65,16 @@ export default function PineReport({
             </div>
           </dl>
           <p className="pine-model">
-            One unit per position, zero trading costs. P&amp;L includes closed trades only.
+            One unit per position, zero trading costs. Realized P&amp;L includes closed trades only.
             {report.open && ' One position remains open at the end of the window.'}
             {report.pending > 0 && ' Orders on the final bar await a fill.'}
             {report.skipped > 0 &&
               ` ${report.skipped} pending order(s) skipped across incomplete candles or gaps.`}
           </p>
+          {performance.length > 0 && (
+            <EquityChart points={performance} baseline={0} unit={currency ? currency + ' per unit' : 'P&L per unit'}
+              benchmarkLabel="Buy & hold, one unit" />
+          )}
           {trades.length > 0 ? (
             <div className="pine-trade-scroll" tabIndex={0} aria-label="Closed trades">
               <table className="pine-trades">
@@ -109,7 +116,7 @@ export default function PineReport({
         </>
       ) : (
         <p className="pine-report-empty">
-          {!bars
+          {!bars.length
             ? 'Choose a window with historical candles to backtest.'
             : title
               ? 'This indicator adds chart plots. Run a Pine strategy to simulate trades.'

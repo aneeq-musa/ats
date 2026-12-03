@@ -148,6 +148,15 @@ class ParquetStore:
         assert result is not None
         return [Bar.model_validate(r) for r in result.to_pylist()]
 
+    def oldest_bars(self, instrument_id: str):
+        with connect() as c:
+            return c.execute(
+                """SELECT timeframe,feed,min(min_ts) AS oldest_bar_at
+                FROM bar_files WHERE instrument_id=%s AND superseded_by IS NULL
+                GROUP BY timeframe,feed""",
+                (instrument_id,),
+            ).fetchall()
+
     def verify(self):
         with connect() as c:
             files = c.execute(
