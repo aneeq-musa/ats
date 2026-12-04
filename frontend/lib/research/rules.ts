@@ -242,6 +242,13 @@ function checkPrice(prev: Bar, current: Bar, rules: Rules) {
       '.',
   };
 }
+export function ruleExitLevels(entry: number, rules: Rules) {
+  return {
+    stop: rules.useStop !== false ? entry * (1 - rules.stopPct / 100) : undefined,
+    target: rules.useTarget !== false ? entry * (1 + rules.targetPct / 100) : undefined,
+  };
+}
+
 export function evaluate(bars: Bar[], interval: Interval, rules: Rules, costBps = 0): Example[] {
   const step = seconds[interval] * 1000;
   const holding = rules.holdBars ?? 1;
@@ -281,25 +288,25 @@ export function evaluate(bars: Bar[], interval: Interval, rules: Rules, costBps 
           ? 'confirmation'
           : 'match';
     const passed = cause === 'match';
-    const stop = next.open * (1 - rules.stopPct / 100),
-      target = next.open * (1 + rules.targetPct / 100);
+    const { stop, target } = ruleExitLevels(next.open, rules);
     let exitReason: Trade['exitReason'] = 'Bar close',
       exit = bars[endIndex].close,
       exitTime = bars[endIndex].t;
     for (let j = entryIndex; j <= endIndex; j++) {
       const b = bars[j];
       // An opening gap fills first. With unknown intrabar order, use the stop first.
-      const openStop = rules.useStop !== false && b.open <= stop;
-      const openTarget = rules.useTarget !== false && b.open >= target;
+      const openStop = stop !== undefined && b.open <= stop;
+      const openTarget = target !== undefined && b.open >= target;
       if (
         openStop ||
         openTarget ||
-        (rules.useStop !== false && b.low <= stop) ||
-        (rules.useTarget !== false && b.high >= target)
+        (stop !== undefined && b.low <= stop) ||
+        (target !== undefined && b.high >= target)
       ) {
-        const stopped = openStop || (!openTarget && rules.useStop !== false && b.low <= stop);
+        const stopped = openStop || (!openTarget && stop !== undefined && b.low <= stop);
         exitReason = stopped ? 'Stop loss' : 'Profit target';
-        exit = openStop || openTarget ? b.open : stopped ? stop : target;
+        const level = stopped ? stop : target;
+        if (level !== undefined) exit = openStop || openTarget ? b.open : level;
         exitTime = b.t;
         break;
       }

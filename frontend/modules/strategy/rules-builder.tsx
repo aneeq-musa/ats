@@ -1,11 +1,12 @@
 'use client';
 import { useMemo, useState, type ReactNode } from 'react';
-import type { Marker } from '@/lib/research/studies';
+import type { ChartPreview, ChartTrade } from '@/components/charts/chart-data';
 import Link from 'next/link';
 import { dateLabel, isCalendar, sessionQuery, type ChartData, type Session } from '@/lib/market';
 import {
   evaluate,
   validRules,
+  ruleExitLevels,
   defaultCondition,
   initialRules,
   setups,
@@ -27,7 +28,7 @@ export default function RulesBuilder({
   session: Session;
   idea: string;
   validationEnabled: boolean;
-  renderChart: (markers: Marker[]) => ReactNode;
+  renderChart: (trades: ChartTrade[], previews: ChartPreview[]) => ReactNode;
 }) {
   const initial: Rules['trigger'] =
     idea !== 'custom' && Object.hasOwn(setups, idea) ? (idea as Rules['trigger']) : 'breakout';
@@ -40,10 +41,23 @@ export default function RulesBuilder({
   const examples = useMemo(() =>
     !isCalendar(session.interval) && valid ? evaluate(data.bars, session.interval, rules) : [],
   [data.bars, session.interval, rules, valid]);
-  const markers: Marker[] = examples.flatMap(({ trade }) => trade ? [
-    { t: trade.barTime, kind: 'buy', label: 'Rule entry' },
-    { t: trade.exitTime ?? trade.barTime, kind: 'exit', label: trade.exitReason },
-  ] : []);
+  const { trades, previews } = useMemo(() => {
+    const trades: ChartTrade[] = [];
+    const previews: ChartPreview[] = [];
+    for (const { t, trade } of examples) {
+      if (!trade || trade.exitTime === undefined) continue;
+      const levels = ruleExitLevels(trade.entry, rules);
+      trades.push({
+        id: String(t), side: 1,
+        entry: { t: trade.barTime, price: trade.entry },
+        exit: { t: trade.exitTime, price: trade.exit },
+        outcome: trade.exitReason === 'Stop loss' ? 'stop' : trade.exitReason === 'Profit target' ? 'target' : undefined,
+        ...levels,
+      });
+      if (levels.stop !== undefined || levels.target !== undefined) previews.push({ t, entry: trade.entry, ...levels });
+    }
+    return { trades, previews };
+  }, [examples, rules]);
   const eligible = examples.filter((e) => e.baseline !== undefined).length;
   const passed = examples.filter((e) => e.state === 'Passed').length;
   const validationLink = (v: Version) =>
@@ -94,7 +108,7 @@ export default function RulesBuilder({
           Try the SPY dip-bounce example →
         </Link>
       </div>
-      {renderChart(markers)}
+      {renderChart(trades, previews)}
       <div className="phasegrid">
         <section className="card phaseform">
           <div className="cardhead">

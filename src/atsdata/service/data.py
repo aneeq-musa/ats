@@ -703,6 +703,13 @@ class DataService:
             if i.get("listing_date")
             else None,
         }
+        if dataset in (None, "bars"):
+            bar_bounds: dict[str, dict] = {}
+            for bounds in self.store.oldest_bars(i["instrument_id"]):
+                bar_bounds.setdefault("bars_" + bounds["timeframe"], {})[bounds["feed"]] = {
+                    "oldest_bar_at": bounds["oldest_bar_at"].isoformat(),
+                }
+            data["bar_bounds"] = bar_bounds
         p = []
         for row in entries:
             name = row["dataset"] + "_" + row["timeframe"] if row["timeframe"] else row["dataset"]

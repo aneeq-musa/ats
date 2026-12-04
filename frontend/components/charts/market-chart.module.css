@@ -1,0 +1,68 @@
+.chart {
+  --price-pane-height: 470px;
+  --study-pane-height: 96px;
+  min-width: 0;
+  padding: 12px 16px;
+}
+
+@media (min-width: 1101px) {
+  .chart { --price-pane-height: 550px; }
+}
+
+@media (max-width: 700px) {
+  .chart { --price-pane-height: 360px; padding-inline: 12px; }
+}
+
+.expanded { --price-pane-height: clamp(480px, 72vh, 720px); }
+.frame { position: relative; overflow: hidden; border: 1px solid #2a2e39; border-radius: 7px; background: #131722; }
+.canvas {
+  width: 100%;
+  height: calc(var(--price-pane-height) + var(--study-panes, 0) * var(--study-pane-height));
+}
+.canvas:focus-visible { outline: 2px solid #60a5fa; outline-offset: -2px; }
+.legend {
+  position: absolute;
+  z-index: 2;
+  inset: 8px auto auto 8px;
+  max-width: calc(100% - 16px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  align-items: baseline;
+  padding: 5px 8px;
+  border-radius: 4px;
+  background: #131722e8;
+  color: #e5e7eb;
+  font: 12px/1.4 ui-monospace, monospace;
+  pointer-events: none;
+}
+.up { color: #5bea50; }
+.down { color: #ff7777; }
+.latest, .history {
+  position: absolute;
+  z-index: 2;
+  border: 1px solid #3f4a5e;
+  border-radius: 4px;
+  background: #1e293b;
+  color: #e5e7eb;
+  padding: 4px 8px;
+}
+.latest { right: 85px; bottom: 32px; }
+.history { left: 12px; bottom: 37px; }
+.tradeControls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; font-size: 12px; }
+.tradeControls select { max-width: 100%; }
+.dataWindow { margin-top: 8px; border: 1px solid var(--line); border-radius: 7px; font-size: 12px; }
+.dataWindow summary { padding: 8px 10px; font-weight: 650; cursor: pointer; }
+.dataWindow[open] summary { border-bottom: 1px solid var(--line); }
+.dataGroups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr)); gap: 8px 16px; padding: 8px 10px; }
+.dataGroups h3 { font-size: 11px; margin: 0 0 4px; }
+.dataGroups dl { margin: 0; }
+.dataGroups dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding: 2px 0; }
+.dataGroups dt { border-inline-start: 3px solid transparent; padding-inline-start: 4px; }
+.dataGroups dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.equityPanel { margin: 12px 0; border: 1px solid #2a2e39; border-radius: 7px; background: #131722; color: #d1d4dc; }
+.equityPanel summary { padding: 8px 12px; font-size: 12px; cursor: pointer; }
+.equityLegend { display: flex; flex-wrap: wrap; gap: 3px 14px; padding: 0 12px 6px; font: 12px ui-monospace, monospace; }
+.equityLegend span:nth-child(2) { color: #5bea50; }
+.equityLegend span:nth-child(3) { color: #f59e0b; }
+.equityCanvas { height: 220px; }

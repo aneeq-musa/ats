@@ -4,16 +4,11 @@ import { useSearchParams } from 'next/navigation';
 import {
   sessionQuery,
   strategySession,
-  ranges,
-  rangeStart,
-  historyStart,
   isCalendar,
   dayKey,
-  timeLabel,
-  type Range,
   type Bar,
 } from '@/lib/market';
-import { useState, useCallback } from 'react';
+import { useState } from 'react';
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -24,65 +19,49 @@ import {
   RefreshCw,
   Waves,
 } from 'lucide-react';
-import { intervals, price, type Session, type ChartData } from '@/lib/market';
-import { fitView, zoomView, type View } from './viewport';
+import { price, type Session, type ChartData } from '@/lib/market';
+import { initialVisibleBars, visibleView, type ChartView } from '@/components/charts/viewport';
 import WindowSummary from './window-summary';
 import BarExplorer from './bar-explorer';
 import ContextPanel from './context-panel';
-import PricePlot from './price-plot';
-import StudyPicker, { StudyChips, useStudies } from './study-picker';
+import MarketChart from '@/components/charts/market-chart';
+import ChartTimeControls from '@/components/charts/chart-time-controls';
+import { useChartHistory } from '@/components/charts/use-chart-history';
+import type { HistoryMetadata } from '@/lib/chart-history';
+import StudyPicker, { StudyChips, useStudies } from '@/components/charts/study-picker';
 import type { Study } from '@/lib/research/studies';
 type Props = {
   session: Session;
   catalog: Study[];
   data: ChartData;
+  historyMetadata: HistoryMetadata;
   update: (s: Partial<Session>) => void;
   refresh: () => void;
-  editWindow: (historical?: boolean) => void;
+  editWindow: () => void;
   builderEnabled: boolean;
 };
 export default function Workbench({
   session: s,
   catalog,
-  data: d,
+  data: initial,
+  historyMetadata,
   update,
   refresh,
   editWindow,
   builderEnabled,
 }: Props) {
-  const markedTime = Number(useSearchParams().get('candle'));
+  const candle = useSearchParams().get('candle');
+  const markedTime = candle === null ? undefined : Number(candle);
   const [line, setLine] = useState(false),
     [large, setLarge] = useState(false);
-  const total = d.bars.length;
-  const { active, layers, toggle } = useStudies(catalog, d.bars, s.interval);
-  const [window, setWindow] = useState<View | null>(null);
-  const view = window ? fitView(total, window.count, window.start) : { start: 0, count: total };
-  const bars = d.bars.slice(view.start, view.start + view.count);
-  const first = bars[0],
-    last = bars.at(-1);
-  const zoom = useCallback(
-    (factor: number, anchor = 0.5) =>
-      setWindow((old) =>
-        zoomView(
-          total,
-          old ? fitView(total, old.count, old.start) : { start: 0, count: total },
-          factor,
-          anchor,
-        ),
-      ),
-    [total],
-  );
-  function move(amount: number) {
-    setWindow(fitView(total, view.count, view.start + amount));
-  }
-  function selectRange(range: Range) {
-    if (range === '1D') update({ from: undefined, span: 'day', time: '09:30', interval: '1m' });
-    else
-      update({
-        from: rangeStart(s.date, range),
-        span: undefined,
-        interval: range === '10Y' ? '1M' : range === '5Y' ? '1w' : '1d',
-      });
+  const { data: d, history } = useChartHistory(initial, s, historyMetadata);
+  const { active, layers, toggle, setStudies } = useStudies(catalog, d.bars, s.interval);
+  const [viewState, setView] = useState<ChartView | null>(null);
+  const view = viewState && visibleView(d.bars, viewState);
+  const bars = view ? d.bars.slice(view.start, view.start + view.count) : d.bars.slice(-initialVisibleBars);
+  const first = bars[0], last = bars.at(-1);
+  function visibleWindow(next: ChartView) {
+    setView((previous) => previous?.start === next.start && previous.count === next.count && previous.anchor === next.anchor ? previous : next);
   }
   function drill(bar: Bar) {
     if (s.interval === '1w' || s.interval === '1M')
@@ -151,35 +130,9 @@ export default function Workbench({
             </div>
           </div>
           <div className="charttools">
-            <div className="intervals" aria-label="Candle interval">
-              {intervals.map((tf) => (
-                <button
-                  key={tf === '1w' ? 'Weekly' : tf === '1M' ? 'Monthly' : tf}
-                  aria-pressed={tf === s.interval}
-                  className={tf === s.interval ? 'on' : ''}
-                  title={
-                    tf === '1M'
-                      ? 'Monthly candles'
-                      : tf === '1w'
-                        ? 'Weekly candles'
-                        : tf === '1d'
-                          ? 'Daily candles'
-                          : tf + ' candles'
-                  }
-                  onClick={() =>
-                    update({
-                      interval: tf,
-                      from: isCalendar(tf) ? historyStart(s) : undefined,
-                      span: !isCalendar(tf) && tf !== '2s' ? s.span : undefined,
-                    })
-                  }
-                >
-                  {tf === '1w' ? 'Weekly' : tf === '1M' ? 'Monthly' : tf}
-                </button>
-              ))}
-            </div>
+            <ChartTimeControls session={s} update={update} />
             <div className="chartactions">
-              <StudyPicker catalog={catalog} active={active} toggle={toggle} />
+              <StudyPicker catalog={catalog} active={active} toggle={toggle} setStudies={setStudies} />
               <button
                 title="Refresh data"
                 aria-label="Refresh data"
@@ -198,82 +151,20 @@ export default function Workbench({
               </button>
             </div>
           </div>
-          <div className="history-tools">
-            <span>History</span>
-            <div className="intervals" aria-label="History range">
-              {ranges.map((range) => {
-                const active =
-                  range === '1D'
-                    ? s.span === 'day'
-                    : isCalendar(s.interval) && historyStart(s) === rangeStart(s.date, range);
-                return (
-                  <button
-                    key={range}
-                    aria-pressed={active}
-                    className={active ? 'on' : ''}
-                    onClick={() => selectRange(range)}
-                  >
-                    {range}
-                  </button>
-                );
-              })}
-            </div>
-            <button className="textlink" onClick={() => editWindow(true)}>
-              Custom dates
-            </button>
-          </div>
           <StudyChips active={active} toggle={toggle} />
-          {last ? (
-            <>
-              <PricePlot
-                onZoom={zoom}
-                onPan={move}
-                onDrill={isCalendar(s.interval) ? drill : undefined}
-                markedTime={markedTime}
-                layers={layers}
-                start={view.start}
-                bars={bars}
-                interval={s.interval}
-                line={line}
-                large={large}
-              />
-              <div className="view-tools">
-                <span>
-                  {timeLabel(first.t, s.interval)} – {timeLabel(last.endT ?? last.t, s.interval)}
-                </span>
-                <div>
-                  <button
-                    title="Pan earlier"
-                    aria-label="Pan earlier"
-                    disabled={!view.start}
-                    onClick={() => move(-Math.max(1, Math.round(view.count / 3)))}
-                  >
-                    ←
-                  </button>
-                  <button
-                    aria-label="Zoom out"
-                    disabled={view.count >= total}
-                    onClick={() => zoom(2)}
-                  >
-                    −
-                  </button>
-                  <button aria-label="Zoom in" disabled={view.count <= 1} onClick={() => zoom(0.5)}>
-                    +
-                  </button>
-                  <button disabled={view.count === total} onClick={() => setWindow(null)}>
-                    Fit range
-                  </button>
-                  <button
-                    title="Pan later"
-                    aria-label="Pan later"
-                    disabled={view.start + view.count >= total}
-                    onClick={() => move(Math.max(1, Math.round(view.count / 3)))}
-                  >
-                    →
-                  </button>
-                </div>
-              </div>
-            </>
+          {d.bars.length ? (
+            <MarketChart
+              symbol={s.symbol}
+              bars={d.bars}
+              interval={s.interval}
+              line={line}
+              expanded={large}
+              layers={layers}
+              markedTime={markedTime}
+              history={history}
+              onVisibleChange={visibleWindow}
+              onDrill={isCalendar(s.interval) ? drill : undefined}
+            />
           ) : (
             <div className="empty">
               <Waves size={30} />

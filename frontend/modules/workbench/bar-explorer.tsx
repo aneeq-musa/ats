@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Clock3, List } from 'lucide-react';
-import { dateLabel, timeLabel, trend, price, type Bar, type Session } from '@/lib/market';
+import { dateLabel, dayKey, isCalendar, timeLabel, trend, price, type Bar, type Session } from '@/lib/market';
 export default function BarExplorer({ session: s, bars }: { session: Session; bars: Bar[] }) {
   const [page, setPage] = useState(0);
   const latest = [...bars].reverse().slice(page * 8, page * 8 + 8);
+  const start = bars.length ? dayKey(bars[0].t) : s.date;
+  const end = bars.length ? dayKey(bars.at(-1)?.endT ?? bars[bars.length - 1].t) : s.date;
   return (
     <section className="card bartable">
       <div className="cardhead">
@@ -15,7 +17,7 @@ export default function BarExplorer({ session: s, bars }: { session: Session; ba
         </h2>
         <span className="tabledate">
           <Clock3 size={13} />
-          {dateLabel(s.date)} · {s.interval}
+          {dateLabel(start)}{start !== end && ` – ${dateLabel(end)}`} · {s.interval}
         </span>
       </div>
       <div className="tablescroll">
@@ -31,6 +33,7 @@ export default function BarExplorer({ session: s, bars }: { session: Session; ba
             {latest.map((b) => (
               <tr key={b.t}>
                 <td>
+                  {!isCalendar(s.interval) && start !== end && dateLabel(dayKey(b.t)) + ' · '}
                   {timeLabel(b.t, s.interval)}
                   {b.partial && ' *'}
                 </td>

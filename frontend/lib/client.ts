@@ -1,20 +1,21 @@
 import 'server-only';
 
 export async function readFoundation<T>(
-  operation: 'get_bars' | 'get_ticks' | 'get_snapshot' | 'job_status',
+  operation: 'get_bars' | 'get_ticks' | 'data_status' | 'get_snapshot' | 'job_status',
   args: object,
+  signal?: AbortSignal,
 ): Promise<T> {
-  return request<T>('/v1/' + operation, args);
+  return request<T>('/v1/' + operation, args, signal);
 }
 
-export async function readDataExport<T>(path: string): Promise<T> {
+export async function readDataExport<T>(path: string, signal?: AbortSignal): Promise<T> {
   if (!/^\/v1\/download\/[A-Za-z0-9_-]+\.[a-f0-9]{64}$/.test(path)) {
     throw new Error('Invalid data export handle.');
   }
-  return request<T>(path);
+  return request<T>(path, undefined, signal);
 }
 
-async function request<T>(path: string, args?: object): Promise<T> {
+async function request<T>(path: string, args?: object, signal?: AbortSignal): Promise<T> {
   const key = process.env.ATS_API_KEY;
   if (!key) throw new Error('The local frontend needs its ATS consumer key.');
   const url = process.env.ATS_API_URL || 'http://127.0.0.1:8000';
@@ -24,7 +25,7 @@ async function request<T>(path: string, args?: object): Promise<T> {
     cache: 'no-store',
     headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
     body: JSON.stringify(args),
-    signal: AbortSignal.timeout(40000),
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(40000)]) : AbortSignal.timeout(40000),
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));

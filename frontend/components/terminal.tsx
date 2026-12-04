@@ -7,8 +7,6 @@ import Sidebar from './sidebar';
 import dynamic from 'next/dynamic';
 import {
   ArrowUpRight,
-  CalendarDays,
-  ChevronDown,
   ChevronRight,
   Layers3,
   PanelLeft,
@@ -16,9 +14,8 @@ import {
   X,
 } from 'lucide-react';
 import {
-  dateLabel,
-  historyStart,
   isCalendar,
+  minMarketDate,
   zone,
   parseSession,
   sessionQuery,
@@ -27,6 +24,7 @@ import {
 } from '@/lib/market';
 import { modules, type ModuleId } from '@/modules/registry';
 import Workbench from '@/modules/workbench/workbench';
+import type { HistoryMetadata } from '@/lib/chart-history';
 import type { Study } from '@/lib/research/studies';
 const Strategy = dynamic(() => import('@/modules/strategy/builder'));
 const Validation = dynamic(() => import('@/modules/validation/validation'));
@@ -35,6 +33,7 @@ type Props = {
   catalog: Study[];
   session: Session;
   initial?: ChartData;
+  historyMetadata: HistoryMetadata;
   enabled: ModuleId[];
   invalid: boolean;
   idea: string;
@@ -45,6 +44,7 @@ export default function Terminal({
   catalog,
   session: s,
   initial,
+  historyMetadata,
   enabled,
   invalid,
   idea,
@@ -54,7 +54,7 @@ export default function Terminal({
   const [pending, start] = useTransition();
   const [mobile, setMobile] = useState(false);
   const [dialog, setDialog] = useState<'search' | 'session' | null>(null);
-  const [calendarForm, setCalendarForm] = useState(false);
+  const calendarForm = isCalendar(s.interval);
   const [fullDay, setFullDay] = useState(false);
   const [term, setTerm] = useState('');
   const [formError, setFormError] = useState('');
@@ -67,12 +67,13 @@ export default function Terminal({
   function update(next: Partial<Session>) {
     setMobile(false);
     setDialog(null);
-    start(() => router.push(meta.path + '?' + sessionQuery({ ...s, ...next }), { scroll: false }));
+    const query = new URLSearchParams(sessionQuery({ ...s, ...next }));
+    if (tool === 'strategy' && idea) query.set('idea', idea);
+    start(() => router.push(meta.path + '?' + query, { scroll: false }));
   }
-  function open(d: 'search' | 'session', historical = isCalendar(s.interval)) {
+  function open(d: 'search' | 'session') {
     setTerm('');
     setFormError('');
-    setCalendarForm(historical);
     setFullDay(s.span === 'day');
     setDialog(d);
   }
@@ -145,14 +146,6 @@ export default function Terminal({
               <h1>{meta.label}</h1>
               <p>{meta.description}</p>
             </div>
-            {tool !== 'validation' && (
-              <button className="button dates" onClick={() => open('session')}>
-                <CalendarDays size={15} />
-                {isCalendar(s.interval) ? dateLabel(historyStart(s)) + ' – ' : ''}
-                {dateLabel(s.date)}
-                <ChevronDown size={14} />
-              </button>
-            )}
           </div>
           {invalid && (
             <p className="notice">
@@ -171,12 +164,13 @@ export default function Terminal({
             <Workbench
               key={sessionQuery(s)}
               data={initial}
+              historyMetadata={historyMetadata}
               session={s}
               update={update}
               refresh={() => start(() => router.refresh())}
               builderEnabled={enabled.includes('strategy')}
               catalog={catalog}
-              editWindow={(historical) => open('session', historical)}
+              editWindow={() => open('session')}
             />
           ) : tool === 'strategy' && initial ? (
             <Strategy
@@ -185,6 +179,7 @@ export default function Terminal({
               update={update}
               editWindow={() => open('session')}
               data={initial}
+              historyMetadata={historyMetadata}
               session={s}
               idea={idea}
               validationEnabled={enabled.includes('validation')}
@@ -201,6 +196,7 @@ export default function Terminal({
       </main>
       <dialog
         ref={ref}
+        aria-labelledby="terminal-dialog-title"
         onCancel={() => setDialog(null)}
         onClose={() => setDialog(null)}
         onClick={(e) => {
@@ -210,7 +206,7 @@ export default function Terminal({
         {dialog && (
           <div className="dialog-inner">
             <div className="dialog-head">
-              <h2>{dialog === 'search' ? 'Find instrument' : 'Research window'}</h2>
+              <h2 id="terminal-dialog-title">{dialog === 'search' ? 'Find instrument' : 'Go to date'}</h2>
               <button
                 className="iconicon"
                 aria-label="Close dialog"
@@ -263,57 +259,22 @@ export default function Terminal({
                     ...s,
                     date: String(f.get('date')),
                     time: String(f.get('time') || '09:30'),
-                    interval: calendarForm
-                      ? isCalendar(s.interval)
-                        ? s.interval
-                        : '1d'
-                      : isCalendar(s.interval)
-                        ? '1m'
-                        : s.interval,
-                    from: calendarForm ? String(f.get('from')) : undefined,
+                    from: f.get('date') === s.date ? s.from : undefined,
                     span: !calendarForm && fullDay && s.interval !== '2s' ? 'day' : undefined,
                   };
                   if (!parseSession(new URLSearchParams(sessionQuery(value)))) {
-                    setFormError(
-                      'Choose a valid historical window. The start must be on or before the end.',
-                    );
+                    setFormError('Choose a valid trading date and time.');
                     return;
                   }
                   update(value);
                 }}
               >
-                {tool !== 'validation' && (
-                  <>
-                    <label htmlFor="window-kind">Window type</label>
-                    <select
-                      id="window-kind"
-                      value={calendarForm ? 'history' : 'intraday'}
-                      onChange={(e) => setCalendarForm(e.target.value === 'history')}
-                    >
-                      <option value="intraday">Intraday session</option>
-                      <option value="history">Historical date range</option>
-                    </select>
-                  </>
-                )}
-                {calendarForm && (
-                  <>
-                    <label htmlFor="from">Start date</label>
-                    <input
-                      id="from"
-                      name="from"
-                      type="date"
-                      min="2016-01-01"
-                      defaultValue={historyStart(s)}
-                      required
-                    />
-                  </>
-                )}
-                <label htmlFor="date">{calendarForm ? 'End date' : 'Session date'}</label>
+                <label htmlFor="date">Date</label>
                 <input
                   id="date"
                   name="date"
                   type="date"
-                  min="2016-01-01"
+                  min={minMarketDate}
                   max={new Date().toLocaleDateString('en-CA', { timeZone: zone })}
                   defaultValue={s.date}
                   required
@@ -344,14 +305,14 @@ export default function Terminal({
                 )}
                 <p className="helper">
                   {calendarForm
-                    ? 'Both dates are included. Weekly and monthly candles use the trading days inside this range.'
+                    ? 'The chart opens around this date. Pan left for earlier candles.'
                     : s.interval === '2s'
                       ? 'Shows one minute of trades in two-second candles.'
                       : fullDay
                         ? 'Shows the available regular session from 09:30 ET.'
                         : 'Shows up to one hour from the selected start time.'}
                 </p>
-                <button className="primary">Apply window</button>
+                <button className="primary">Go to date</button>
               </form>
             )}
             {formError && (

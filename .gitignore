@@ -10,4 +10,7 @@ __pycache__/
 .import_linter_cache/
 *.egg-info/
 data/
+!/frontend/data/
+/frontend/data/*
+!/frontend/data/indicators.json
 .coverage

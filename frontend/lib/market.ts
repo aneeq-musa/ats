@@ -1,4 +1,4 @@
-export const intervals = ['2s', '1m', '2m', '5m', '15m', '1d', '1w', '1M'] as const;
+export const intervals = ['2s', '1m', '2m', '5m', '15m', '30m', '1h', '1d', '1w', '1M'] as const;
 export type Interval = (typeof intervals)[number];
 export type Session = {
   symbol: string;
@@ -52,11 +52,14 @@ export const seconds: Record<Interval, number> = {
   '2m': 120,
   '5m': 300,
   '15m': 900,
+  '30m': 1800,
+  '1h': 3600,
   '1d': 86400,
   '1w': 604800,
   '1M': 2592000,
 };
 export const zone = 'America/New_York';
+export const minMarketDate = '2016-01-01';
 export const price = (n: number) =>
   n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const volume = (n: number) =>
@@ -89,9 +92,9 @@ export function rangeStart(end: string, range: Range) {
     date.setUTCDate(Math.min(day, monthEnd));
   }
   const result = date.toISOString().slice(0, 10);
-  return result < '2016-01-01' ? '2016-01-01' : result;
+  return result < minMarketDate ? minMarketDate : result;
 }
-export const historyStart = (s: Session) => s.from ?? rangeStart(s.date, '3M');
+export const historyStart = (s: Session) => s.from ?? rangeStart(s.date, s.interval === '1M' ? '10Y' : s.interval === '1w' ? '5Y' : '3M');
 export const trend = (bar: Bar) =>
   bar.close > bar.open ? 'Up' : bar.close < bar.open ? 'Down' : 'Flat';
 export function timeLabel(t: number, interval: Interval) {
@@ -128,7 +131,7 @@ export function parseSession(params: URLSearchParams): Session | null {
     !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
     !Number.isFinite(Date.parse(date)) ||
     new Date(date).toISOString().slice(0, 10) !== date ||
-    date < '2016-01-01' ||
+    date < minMarketDate ||
     date > new Date().toLocaleDateString('en-CA', { timeZone: zone }) ||
     !/^\d\d:[0-5]\d$/.test(time) ||
     time < '09:30' ||
@@ -143,7 +146,7 @@ export function parseSession(params: URLSearchParams): Session | null {
     (!/^\d{4}-\d{2}-\d{2}$/.test(from) ||
       !Number.isFinite(Date.parse(from)) ||
       new Date(from).toISOString().slice(0, 10) !== from ||
-      from < '2016-01-01' ||
+      from < minMarketDate ||
       from > date ||
       !isCalendar(interval))
   )
