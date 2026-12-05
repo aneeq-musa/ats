@@ -1,0 +1,18 @@
+indicator("Fib", overlay=true)
+[top, bottom, top_at, bottom_at, inside] = ats.extremes(high, low, length)
+from_top = (top_at > bottom_at) != reverse
+zero = from_top ? top : bottom
+one = from_top ? bottom : top
+drawn = extend_left or inside
+plot(drawn and show_0 ? zero + (one - zero) * level_0 : na, str.tostring(level_0 * 100) + "%", color=#787b86, style=plot.style_linebr, ats_key="level_0", ats_price_label=price_labels)
+plot(drawn and show_236 ? zero + (one - zero) * level_236 : na, str.tostring(level_236 * 100) + "%", color=#f44336, style=plot.style_linebr, ats_key="level_236", ats_price_label=price_labels)
+plot(drawn and show_382 ? zero + (one - zero) * level_382 : na, str.tostring(level_382 * 100) + "%", color=#81c784, style=plot.style_linebr, ats_key="level_382", ats_price_label=price_labels)
+plot(drawn and show_500 ? zero + (one - zero) * level_500 : na, str.tostring(level_500 * 100) + "%", color=#4caf50, style=plot.style_linebr, ats_key="level_500", ats_price_label=price_labels)
+plot(drawn and show_618 ? zero + (one - zero) * level_618 : na, str.tostring(level_618 * 100) + "%", color=#009688, style=plot.style_linebr, ats_key="level_618", ats_price_label=price_labels)
+plot(drawn and show_786 ? zero + (one - zero) * level_786 : na, str.tostring(level_786 * 100) + "%", color=#64b5f6, style=plot.style_linebr, ats_key="level_786", ats_price_label=price_labels)
+plot(drawn and show_1000 ? zero + (one - zero) * level_1000 : na, str.tostring(level_1000 * 100) + "%", color=#787b86, style=plot.style_linebr, ats_key="level_1000", ats_price_label=price_labels)
+plot(drawn and show_1272 ? zero + (one - zero) * level_1272 : na, str.tostring(level_1272 * 100) + "%", color=#ff9800, style=plot.style_linebr, ats_key="level_1272", ats_price_label=price_labels)
+plot(drawn and show_1618 ? zero + (one - zero) * level_1618 : na, str.tostring(level_1618 * 100) + "%", color=#2962ff, style=plot.style_linebr, ats_key="level_1618", ats_price_label=price_labels)
+plot(drawn and show_2618 ? zero + (one - zero) * level_2618 : na, str.tostring(level_2618 * 100) + "%", color=#f44336, style=plot.style_linebr, ats_key="level_2618", ats_price_label=price_labels)
+plot(drawn and show_3618 ? zero + (one - zero) * level_3618 : na, str.tostring(level_3618 * 100) + "%", color=#9c27b0, style=plot.style_linebr, ats_key="level_3618", ats_price_label=price_labels)
+plot(drawn and show_4236 ? zero + (one - zero) * level_4236 : na, str.tostring(level_4236 * 100) + "%", color=#e91e63, style=plot.style_linebr, ats_key="level_4236", ats_price_label=price_labels)

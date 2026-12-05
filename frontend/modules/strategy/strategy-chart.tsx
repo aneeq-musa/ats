@@ -8,7 +8,7 @@ import {
 } from '@/lib/market';
 import type { Layer, Marker, Study } from '@/lib/research/studies';
 import MarketChart from '@/components/charts/market-chart';
-import type { ChartPreview, ChartTrade } from '@/components/charts/chart-data';
+import { padLayer, type ChartPreview, type ChartTrade } from '@/components/charts/chart-data';
 import ChartTimeControls from '@/components/charts/chart-time-controls';
 import { useChartHistory } from '@/components/charts/use-chart-history';
 import type { HistoryMetadata } from '@/lib/chart-history';
@@ -42,14 +42,10 @@ export default function StrategyChart({
   update: (session: Partial<Session>) => void;
 }) {
   const { history, data } = useChartHistory(initial, session, historyMetadata);
-  const { active, layers, toggle, setStudies } = useStudies(catalog, data.bars, session.interval);
+  const { active, layers, errors, toggle, setStudies, settings } = useStudies(catalog, data.bars, session.interval, session.symbol);
   const chartLayers = useMemo(() => {
     if (!pineLayer?.traces.length) return layers;
-    const earlier = new Array<number>(data.bars.length - initial.bars.length).fill(NaN);
-    return [...layers, {
-      ...pineLayer,
-      traces: pineLayer.traces.map((trace) => ({ ...trace, values: [...earlier, ...trace.values] })),
-    }];
+    return [...layers, padLayer(pineLayer, data.bars.length - initial.bars.length)];
   }, [layers, pineLayer, data.bars.length, initial.bars.length]);
   const total = initial.bars.length;
   const last = data.bars.at(-1);
@@ -81,10 +77,10 @@ export default function StrategyChart({
           <StudyPicker catalog={catalog} active={active} toggle={toggle} setStudies={setStudies} />
         </div>
       </div>
-      <StudyChips active={active} toggle={toggle} />
+      <StudyChips active={active} errors={errors} settings={settings} toggle={toggle} />
       {pine?.traces.length ? (
         <div className="pine-chart-legend" aria-label="Pine plots">
-          {pine.traces.map((trace, i) => (
+          {pine.traces.filter((trace) => !trace.hidden).map((trace, i) => (
             <span key={i}>
               <i style={{ backgroundColor: trace.color }} />
               {trace.label}

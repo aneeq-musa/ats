@@ -1,5 +1,6 @@
 import type { HistoryMetadata } from '../../lib/chart-history.ts';
 import type { UTCTimestamp } from 'lightweight-charts';
+import type { Layer } from '../../lib/research/studies.ts';
 import { dayKey, isCalendar, seconds, type Bar, type Interval } from '../../lib/market.ts';
 
 export const bull = '#27cc18';
@@ -61,6 +62,40 @@ export function chartTimeline(bars: Bar[], interval: Interval) {
     indexByTime.set(time, index);
   }
   return { times, indexByTime, boundaries };
+}
+
+/** Estimated times for points an offset places after the newest candle. */
+export function futureTimes(bars: Bar[], interval: Interval, count: number) {
+  const date = new Date(bars.at(-1)?.t ?? 0);
+  return Array.from({ length: bars.length ? count : 0 }, () => {
+    if (interval === '1M') date.setUTCMonth(date.getUTCMonth() + 1);
+    else if (interval === '1w') date.setUTCDate(date.getUTCDate() + 7);
+    else if (interval === '1d') {
+      do date.setUTCDate(date.getUTCDate() + 1); while (date.getUTCDay() % 6 === 0);
+    } else date.setTime(date.getTime() + seconds[interval] * 1000);
+    return date.getTime();
+  });
+}
+
+/** Aligns a layer calculated on the opening candles with candles loaded before them. */
+export function padLayer(layer: Layer, earlier: number): Layer {
+  if (earlier <= 0) return layer;
+  const pad = <T>(values: T[], missing: T) => [...new Array<T>(earlier).fill(missing), ...values];
+  return {
+    ...layer,
+    traces: layer.traces.map((trace) => ({
+      ...trace,
+      values: pad(trace.values, trace.guide ? trace.values[0] : NaN),
+      colors: trace.colors && pad(trace.colors, ''),
+      breaks: trace.breaks && pad(trace.breaks, false),
+    })),
+    fills: layer.fills?.map((fill) => ({
+      ...fill,
+      upper: pad(fill.upper, NaN),
+      lower: pad(fill.lower, NaN),
+      colors: fill.colors && pad(fill.colors, ''),
+    })),
+  };
 }
 
 export function tradeLevels(trade: ChartTrade, bars: Bar[], interval: Interval, includeExit: boolean) {

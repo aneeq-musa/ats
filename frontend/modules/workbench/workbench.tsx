@@ -55,7 +55,7 @@ export default function Workbench({
   const [line, setLine] = useState(false),
     [large, setLarge] = useState(false);
   const { data: d, history } = useChartHistory(initial, s, historyMetadata);
-  const { active, layers, toggle, setStudies } = useStudies(catalog, d.bars, s.interval);
+  const { active, layers, errors, toggle, setStudies, settings } = useStudies(catalog, d.bars, s.interval, s.symbol);
   const [viewState, setView] = useState<ChartView | null>(null);
   const view = viewState && visibleView(d.bars, viewState);
   const bars = view ? d.bars.slice(view.start, view.start + view.count) : d.bars.slice(-initialVisibleBars);
@@ -151,7 +151,7 @@ export default function Workbench({
               </button>
             </div>
           </div>
-          <StudyChips active={active} toggle={toggle} />
+          <StudyChips active={active} errors={errors} settings={settings} toggle={toggle} />
           {d.bars.length ? (
             <MarketChart
               symbol={s.symbol}

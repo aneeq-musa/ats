@@ -1,14 +1,38 @@
-import { isCalendar, price, type Bar, type Interval } from '@/lib/market';
+import { useMemo } from 'react';
+import { isCalendar, price, volume, type Bar, type Interval } from '@/lib/market';
 import type { Layer } from '@/lib/research/studies';
-import { downTrend, upTrend } from './chart-data';
+import { volumeProfile } from '@/lib/research/volume-profile';
 import styles from './market-chart.module.css';
 
 type Row = { label: string; value: string; color?: string };
 
+function formatted(layer: Layer, value: number) {
+  if (layer.format === 'volume') return volume(value);
+  if (layer.precision === undefined) return price(value) + (layer.format === 'percent' ? '%' : '');
+  return value.toLocaleString('en-US', {
+    minimumFractionDigits: layer.precision, maximumFractionDigits: layer.precision,
+  }) + (layer.format === 'percent' ? '%' : '');
+}
+
+function layerRows(layer: Layer, index: number): Row[] {
+  const shown = layer.traces.filter((trace) => !trace.hidden && !trace.guide);
+  return [
+    ...shown.flatMap((trace) => Number.isFinite(trace.values[index]) ? [{
+      label: layer.id === 'pine' || trace.label === layer.label ? trace.label
+        : shown.length === 1 ? layer.label : `${layer.label} · ${trace.label}`,
+      value: formatted(layer, trace.values[index]),
+      color: trace.colors?.[index] || trace.color,
+    }] : []),
+    ...(layer.levels ?? []).map((level) => ({ label: level.label, value: price(level.price), color: level.color })),
+  ];
+}
+
 export default function ChartDataWindow({
-  bar, index, layers, interval, timeZone, oldestStored, oldestLoaded, coverageStart,
+  bar, bars, visible, index, layers, interval, timeZone, oldestStored, oldestLoaded, coverageStart,
 }: {
   bar: Bar;
+  bars: Bar[];
+  visible: [number, number];
   index: number;
   layers: Layer[];
   interval: Interval;
@@ -23,14 +47,18 @@ export default function ChartDataWindow({
       isCalendar(interval) ? {} : { timeStyle: 'short' }),
     timeZone,
   });
-  const overlays: Row[] = layers.flatMap((layer) => [
-    ...layer.traces.flatMap((trace) => Number.isFinite(trace.values[index]) ? [{
-      label: layer.traces.length === 1 && layer.id !== 'pine' ? layer.label : trace.label,
-      value: price(trace.values[index]),
-      color: layer.zone ? (layer.zone[index]?.direction === 1 ? upTrend : downTrend) : trace.colors?.[index] ?? trace.color,
-    }] : []),
-    ...(layer.levels ?? []).map((level) => ({ label: level.label, value: price(level.price), color: level.color })),
-  ]);
+  const [from, to] = visible;
+  const profileRows = useMemo(() => layers.flatMap((layer): Row[] => {
+    const result = layer.profile && volumeProfile(bars, layer.profile, [from, to]);
+    if (!layer.profile || !result) return [];
+    const poc = result.rows[result.poc];
+    return [
+      { label: `${layer.label} · Point of control`, value: price((poc.low + poc.high) / 2), color: layer.profile.colors.poc },
+      { label: `${layer.label} · Value area high`, value: price(result.rows[result.valueHigh].high), color: layer.profile.colors.edge },
+      { label: `${layer.label} · Value area low`, value: price(result.rows[result.valueLow].low), color: layer.profile.colors.edge },
+    ];
+  }), [bars, layers, from, to]);
+  const overlays = [...layers.flatMap((layer) => layerRows(layer, index)), ...profileRows];
   const groups: [string, Row[]][] = [
     ['Context', [
       { label: 'Time', value: date.format(bar.t) },

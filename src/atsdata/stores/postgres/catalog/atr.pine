@@ -1,0 +1,2 @@
+indicator("ATR", overlay=false)
+plot(ats.ma(ta.tr(true), length, smoothing), "ATR")

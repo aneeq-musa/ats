@@ -1,20 +1,14 @@
 import { isCalendar, seconds, type Bar, type Interval } from '../market.ts';
 import { parseExpression, statements, type Expression } from './pine-parser.ts';
 import { simulate, type Backtest, type Order } from './pine-backtest.ts';
+import { catalogFunctions, pineFunctions } from './pine-functions.ts';
+import { constants, outputs } from './pine-outputs.ts';
 import {
-  change,
-  macd,
-  rolling,
-  rsi,
-  sma,
-  smooth,
-  stdev,
-  sum,
-  trueRange,
-  vwap,
-  vwma,
-  type Layer,
-  type Series,
+  colorValue, hexColor, isColors, isPlot, isSeries, isTuple, truth,
+  type Arguments, type Call, type Context, type Signature, type Value,
+} from './pine-runtime.ts';
+import {
+  candleSource, candleSources, trueRange, type Layer, type LayerFormat, type MarketEvents, type Series,
 } from './studies.ts';
 
 export const pineExample = `//@version=6
@@ -31,9 +25,8 @@ if ta.crossunder(fast, slow)
 plot(fast, "Fast EMA", color=color.red)
 plot(slow, "Slow EMA", color=color.orange)`;
 
-type Value = number | string | Series | Series[];
-type Call = Extract<Expression, { kind: 'call' }>;
 type Result = { title: string; layer: Layer; report?: Backtest };
+export type CatalogInputs = { color: string; parameters: Record<string, unknown>; events?: MarketEvents };
 const colors = new Map(
   Object.entries({
     blue: '#345dd5',
@@ -55,7 +48,6 @@ const colors = new Map(
     olive: '#717323',
   }),
 );
-const palette = [...colors.values()].slice(0, 6);
 const numericOps: Record<string, (a: number, b: number) => number> = {
   '+': (a, b) => a + b,
   '-': (a, b) => a - b,
@@ -71,118 +63,153 @@ const numericOps: Record<string, (a: number, b: number) => number> = {
   and: (a, b) => +(truth(a) && truth(b)),
   or: (a, b) => +(truth(a) || truth(b)),
 };
-const truth = (v: number) => Number.isFinite(v) && v !== 0;
-const isSeries = (v: Value): v is Series => Array.isArray(v) && typeof v[0] !== 'object';
-const isTuple = (v: Value): v is Series[] => Array.isArray(v) && Array.isArray(v[0]);
 
-export function runPine(source: string, bars: Bar[], interval: Interval): Result {
+export function runPine(
+  source: string,
+  bars: Bar[],
+  interval: Interval,
+  catalog?: CatalogInputs,
+): Result {
   const program = statements(source);
   if (!program.length) throw new Error('Paste a Pine indicator or strategy to begin.');
   const env = new Map<string, Value>([
-    ...(['open', 'high', 'low', 'close', 'volume'] as const).map((key): [string, Series] => [
-      key,
-      bars.map((b) => b[key]),
-    ]),
-    ['hl2', bars.map((b) => (b.high + b.low) / 2)],
-    ['hlc3', bars.map((b) => (b.high + b.low + b.close) / 3)],
-    ['ohlc4', bars.map((b) => (b.open + b.high + b.low + b.close) / 4)],
+    ...candleSources.map(([key]): [string, Series] => [key, candleSource(bars, key)]),
     ['bar_index', bars.map((_, i) => i)],
+    ['last_bar_index', bars.length - 1],
     ['true', 1],
     ['false', 0],
     ['na', NaN],
   ]);
+  if (catalog) {
+    env.set('indicator_color', catalog.color);
+    for (const [name, value] of Object.entries(catalog.parameters)) {
+      if (!/^[a-zA-Z_]\w*$/.test(name) || env.has(name))
+        throw new Error(`Invalid indicator parameter "${name}".`);
+      if (typeof value === 'boolean') env.set(name, Number(value));
+      else if (typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value)))
+        env.set(name, value);
+      else throw new Error(`Indicator parameter "${name}" must be a number, boolean, or text.`);
+    }
+  }
   const layer: Layer = { id: 'pine', label: '', overlay: false, traces: [] };
   const orders: Order[] = [];
   let strategy = false,
     onClose = false,
     declared = false,
     work = 0;
-  const limit = 35000000;
+  // Catalog formulas are maintained alongside the app, so long histories get more headroom.
+  const limit = catalog ? 600000000 : 35000000;
 
-  function charge(cost: number) {
-    work += cost;
-    if (work > limit) throw new Error('Script exceeds the calculation limit for this window.');
-  }
-  function asNumber(v: Value, name: string, min = -Infinity, max = Infinity) {
-    if (typeof v !== 'number' || !Number.isFinite(v) || v < min || v > max)
-      throw new Error(
-        `${name} must be a number${Number.isFinite(max) ? ` from ${min} to ${max}` : ''}.`,
-      );
-    return v;
-  }
-  function asString(v: Value, name: string) {
-    if (typeof v !== 'string') throw new Error(`${name} must be text.`);
-    return v;
-  }
-  function length(v: Value, min = 1) {
-    const n = asNumber(v, 'Length or lookback', min, 1000);
-    if (!Number.isInteger(n)) throw new Error('Length or lookback must be an integer.');
-    return n;
-  }
-  function series(v: Value): Series {
-    if (isSeries(v)) return v;
-    if (typeof v !== 'number') throw new Error('Expected a numeric or boolean series.');
-    charge(bars.length);
-    return bars.map(() => v);
-  }
-  function pair(a: Value, b: Value, operation: (a: number, b: number) => number): Value {
-    if (typeof a === 'number' && typeof b === 'number') return operation(a, b);
-    const x = series(a),
-      y = series(b);
-    return x.map((v, i) => operation(v, y[i]));
-  }
-  function argumentsFor(call: Call, keys: string[], aliases: string[] = []) {
+  const context: Context = {
+    bars,
+    interval,
+    catalog: !!catalog,
+    catalogColor: catalog?.color,
+    events: catalog?.events,
+    layer,
+    charge(cost) {
+      work += cost;
+      if (work > limit) throw new Error('Script exceeds the calculation limit for this window.');
+    },
+    warn(message) {
+      if (!layer.warnings?.includes(message)) (layer.warnings ??= []).push(message);
+    },
+    number(v, name, min = -Infinity, max = Infinity) {
+      if (typeof v !== 'number' || !Number.isFinite(v) || v < min || v > max)
+        throw new Error(
+          `${name} must be a number${Number.isFinite(max) ? ` from ${min} to ${max}` : Number.isFinite(min) ? ` of at least ${min}` : ''}.`,
+        );
+      return v;
+    },
+    string(v, name) {
+      if (typeof v !== 'string') throw new Error(`${name} must be text.`);
+      return v;
+    },
+    length(v, min = 1) {
+      const n = context.number(v, 'Length or lookback', min, 1000);
+      if (!Number.isInteger(n)) throw new Error('Length or lookback must be an integer.');
+      return n;
+    },
+    series(v) {
+      if (isSeries(v)) return v;
+      // A reference line can be used wherever its value is expected.
+      if (isPlot(v)) return v.plot.values;
+      if (typeof v !== 'number') throw new Error('Expected a numeric or boolean series.');
+      context.charge(bars.length);
+      return bars.map(() => v);
+    },
+    flags: (v) => context.series(v).map(truth),
+    pair(a, b, operation) {
+      if (typeof a === 'number' && typeof b === 'number') return operation(a, b);
+      const x = context.series(a),
+        y = context.series(b);
+      return x.map((v, i) => operation(v, y[i]));
+    },
+    variable: (name) => (name === 'ta.tr' ? trueRange(bars, false) : env.get(name)),
+  };
+
+  function argumentsFor(call: Call, signature: Signature): Arguments {
     const args = new Map<string, Value>();
+    const keys = signature.positional?.(call.args.filter((arg) => !arg.key).length) ?? signature.keys;
+    const allowed = [...signature.keys, ...(signature.named ?? [])];
     let i = 0,
       named = false;
     for (const arg of call.args) {
       if (arg.key) named = true;
       else if (named) throw new Error('Use positional arguments before named arguments.');
       const key = arg.key ?? keys[i++];
-      if (!key || (!keys.includes(key) && !aliases.includes(key)))
+      if (!key || !allowed.includes(key))
         throw new Error(`Unsupported argument "${key ?? i}" for ${call.name}.`);
+      if (!catalog && key.startsWith('ats_'))
+        throw new Error(`Unsupported argument "${key}" for ${call.name}.`);
       if (args.has(key)) throw new Error(`Duplicate argument "${key}".`);
       args.set(key, evaluate(arg.expression));
     }
-    return (key: string, fallback?: Value) => {
+    return (key, fallback) => {
       const value = args.get(key) ?? fallback;
       if (value === undefined) throw new Error(`${call.name} requires "${key}".`);
       return value;
     };
   }
+
+  function choose(condition: Value, yes: Value, no: Value): Value {
+    if (typeof condition === 'number') return truth(condition) ? yes : no;
+    const test = context.series(condition);
+    const textual = (v: Value) => typeof v === 'string' || isColors(v);
+    if (textual(yes) || textual(no)) {
+      const at = (v: Value) => {
+        const { color, colors: list } = colorValue(v);
+        return (i: number) => list?.[i] ?? color ?? '';
+      };
+      const a = at(yes), b = at(no);
+      return { colors: test.map((v, i) => (truth(v) ? a(i) : b(i))) };
+    }
+    const a = context.series(yes), b = context.series(no);
+    return test.map((v, i) => (truth(v) ? a[i] : b[i]));
+  }
+
   function evaluate(node: Expression): Value {
-    charge(bars.length);
+    context.charge(bars.length);
     switch (node.kind) {
       case 'number':
       case 'string':
         return node.value;
       case 'name': {
-        if (env.has(node.value)) return env.get(node.value)!;
+        const value = context.variable(node.value);
+        if (value !== undefined) return value;
         if (node.value.startsWith('color.') && colors.has(node.value.slice(6)))
           return colors.get(node.value.slice(6))!;
-        if (/^#[\da-f]{6}(?:[\da-f]{2})?$/i.test(node.value)) return node.value;
-        if (
-          [
-            'strategy.long',
-            'strategy.short',
-            'plot.style_line',
-            'plot.style_linebr',
-            'plot.style_histogram',
-            'plot.style_columns',
-            'plot.style_circles',
-          ].includes(node.value)
-        )
-          return node.value;
+        if (hexColor.test(node.value) || constants.has(node.value)) return node.value;
         throw new Error(`Unknown or unsupported name "${node.value}".`);
       }
       case 'history': {
-        const values = series(evaluate(node.value)),
-          n = length(evaluate(node.offset), 0);
+        const values = context.series(evaluate(node.value)),
+          n = context.length(evaluate(node.offset), 0);
         return values.map((_, i) => values[i - n] ?? NaN);
       }
       case 'unary': {
         const value = evaluate(node.value);
-        return pair(value, 0, (v) =>
+        return context.pair(value, 0, (v) =>
           node.operator === 'not' ? +!truth(v) : node.operator === '-' ? -v : v,
         );
       }
@@ -197,7 +224,7 @@ export function runPine(source: string, bars: Bar[], interval: Interval): Result
         )
           return op === '+' ? left + right : +(op === '==' ? left === right : left !== right);
         const operation = numericOps[op];
-        return pair(
+        return context.pair(
           left,
           right,
           ['<', '>', '<=', '>=', '==', '!='].includes(op)
@@ -205,221 +232,55 @@ export function runPine(source: string, bars: Bar[], interval: Interval): Result
             : operation,
         );
       }
-      case 'choose': {
-        const condition = evaluate(node.condition),
-          yes = evaluate(node.yes),
-          no = evaluate(node.no);
-        if (typeof condition === 'number') return truth(condition) ? yes : no;
-        const a = series(yes),
-          b = series(no);
-        return series(condition).map((v, i) => (truth(v) ? a[i] : b[i]));
-      }
+      case 'choose':
+        return choose(evaluate(node.condition), evaluate(node.yes), evaluate(node.no));
       case 'call':
         return functionValue(node);
     }
   }
   function functionValue(call: Call): Value {
-    const name = call.name;
-    if (
-      [
-        'input',
-        'input.int',
-        'input.float',
-        'input.bool',
-        'input.source',
-        'input.string',
-      ].includes(name)
-    ) {
-      const get = argumentsFor(
-        call,
-        ['defval', 'title'],
-        ['minval', 'maxval', 'step', 'tooltip', 'group', 'inline', 'confirm', 'display'],
-      );
-      const value = get('defval');
-      if (name === 'input.int' && (typeof value !== 'number' || !Number.isInteger(value)))
-        throw new Error('input.int requires an integer default.');
-      return value;
+    const { name } = call;
+    const fn = Object.hasOwn(pineFunctions, name) ? pineFunctions[name]
+      : catalog && Object.hasOwn(catalogFunctions, name) ? catalogFunctions[name] : undefined;
+    if (!fn) {
+      if (Object.hasOwn(outputs, name)) throw new Error(`Use ${name}() as its own statement.`);
+      throw new Error(`Unsupported function "${name}".`);
     }
-    if (name === 'ta.atr')
-      return smooth(trueRange(bars), length(argumentsFor(call, ['length'])('length')), true);
-    if (name === 'ta.vwap')
-      return vwap(
-        bars,
-        interval,
-        series(argumentsFor(call, ['source'])('source', env.get('hlc3'))),
-      );
-    if (name === 'ta.macd') {
-      const get = argumentsFor(call, ['source', 'fastlen', 'slowlen', 'siglen']);
-      return macd(
-        series(get('source')),
-        length(get('fastlen')),
-        length(get('slowlen')),
-        length(get('siglen')),
-      );
-    }
-    if (name === 'ta.bb') {
-      const get = argumentsFor(call, ['series', 'length', 'mult']);
-      const v = series(get('series')),
-        n = length(get('length')),
-        mult = asNumber(get('mult'), 'Multiplier');
-      charge(2 * n * bars.length);
-      const mid = sma(v, n),
-        dev = stdev(v, n);
-      return [mid, mid.map((x, i) => x + mult * dev[i]), mid.map((x, i) => x - mult * dev[i])];
-    }
-    if (name === 'ta.stoch') {
-      const get = argumentsFor(call, ['source', 'peak', 'valley', 'period']);
-      const n = length(get('period')),
-        src = series(get('source'));
-      charge(2 * n * bars.length);
-      const hi = rolling(series(get('peak')), n, (v) => Math.max(...v));
-      const lo = rolling(series(get('valley')), n, (v) => Math.min(...v));
-      return src.map((v, i) => (hi[i] > lo[i] ? (100 * (v - lo[i])) / (hi[i] - lo[i]) : NaN));
-    }
-    if (['ta.cross', 'ta.crossover', 'ta.crossunder'].includes(name)) {
-      const get = argumentsFor(call, ['source1', 'source2']);
-      const a = series(get('source1')),
-        b = series(get('source2'));
-      return a.map(
-        (v, i) =>
-          +(
-            (name !== 'ta.crossunder' && v > b[i] && a[i - 1] <= b[i - 1]) ||
-            (name !== 'ta.crossover' && v < b[i] && a[i - 1] >= b[i - 1])
-          ),
-      );
-    }
-    if (
-      [
-        'ta.sma',
-        'ta.ema',
-        'ta.rma',
-        'ta.wma',
-        'ta.vwma',
-        'ta.rsi',
-        'ta.stdev',
-        'ta.change',
-        'ta.roc',
-        'ta.highest',
-        'ta.lowest',
-        'math.sum',
-      ].includes(name)
-    ) {
-      const extreme = name === 'ta.highest' || name === 'ta.lowest';
-      const single = extreme && call.args.length === 1;
-      const get = argumentsFor(call, single ? ['length'] : ['source', 'length']);
-      const v = series(
-        single ? env.get(name === 'ta.highest' ? 'high' : 'low')! : get('source'),
-      );
-      const n = length(get('length', name === 'ta.change' ? 1 : undefined));
-      if (
-        [
-          'ta.sma',
-          'ta.wma',
-          'ta.vwma',
-          'ta.stdev',
-          'ta.highest',
-          'ta.lowest',
-          'math.sum',
-        ].includes(name)
-      )
-        charge(n * bars.length);
-      switch (name) {
-        case 'ta.sma':
-          return sma(v, n);
-        case 'ta.ema':
-          return smooth(v, n);
-        case 'ta.rma':
-          return smooth(v, n, true);
-        case 'ta.wma':
-          return rolling(v, n, (w) => sum(w.map((x, i) => x * (i + 1))) / ((n * (n + 1)) / 2));
-        case 'ta.vwma':
-          return vwma(v, bars, n);
-        case 'ta.rsi':
-          return rsi(v, n);
-        case 'ta.stdev':
-          return stdev(v, n);
-        case 'ta.change':
-          return change(v, n);
-        case 'ta.roc':
-          return v.map((x, i) => 100 * (x / v[i - n] - 1));
-        case 'ta.highest':
-          return rolling(v, n, (w) => Math.max(...w));
-        case 'ta.lowest':
-          return rolling(v, n, (w) => Math.min(...w));
-        case 'math.sum':
-          return rolling(v, n, sum);
-      }
-    }
-    if (name === 'na') return pair(argumentsFor(call, ['x'])('x'), 0, (v) => +Number.isNaN(v));
-    if (name === 'nz') {
-      const get = argumentsFor(call, ['source', 'replacement']);
-      return pair(get('source'), get('replacement', 0), (v, replacement) =>
-        Number.isNaN(v) ? replacement : v,
-      );
-    }
-    if (name === 'math.abs')
-      return pair(argumentsFor(call, ['number'])('number'), 0, Math.abs);
-    if (name === 'math.max' || name === 'math.min') {
-      const get = argumentsFor(call, ['number0', 'number1']);
-      return pair(get('number0'), get('number1'), name === 'math.max' ? Math.max : Math.min);
-    }
-    if (name === 'color.new') {
-      const get = argumentsFor(call, ['color', 'transp']);
-      const color = asString(get('color'), 'Color');
-      if (!/^#[\da-f]{6}(?:[\da-f]{2})?$/i.test(color))
-        throw new Error('Use a Pine color constant or hex color.');
-      const alpha = Math.round(
-        255 * (1 - asNumber(get('transp'), 'Transparency', 0, 100) / 100),
-      );
-      return color.slice(0, 7) + alpha.toString(16).padStart(2, '0');
-    }
-    throw new Error(`Unsupported function "${name}".`);
+    return fn.run(argumentsFor(call, fn), context);
   }
-  function execute(call: Call, condition: Series | undefined) {
-    if (call.name === 'indicator' || call.name === 'strategy') {
-      if (declared || condition)
-        throw new Error('Use one declaration at the start of the script.');
-      strategy = call.name === 'strategy';
-      const get = argumentsFor(
-        call,
-        ['title', 'shorttitle', 'overlay'],
-        strategy ? ['process_orders_on_close'] : [],
-      );
-      layer.label = asString(get('title'), 'Script title').trim() || 'Untitled script';
-      layer.overlay = !!asNumber(get('overlay', 0), 'Overlay', 0, 1);
-      onClose = !!asNumber(get('process_orders_on_close', 0), 'Process orders on close', 0, 1);
-      declared = true;
-      return;
-    }
+  function draw(call: Call, condition: Series | undefined) {
+    const output = outputs[call.name];
     if (!declared) throw new Error('Start with indicator() or strategy().');
-    if (call.name === 'plot' || call.name === 'hline') {
-      if (condition) throw new Error('Put plots outside conditional blocks.');
-      if (layer.traces.length >= 24) throw new Error('Use at most 24 plots per script.');
-      const horizontal = call.name === 'hline';
-      const get = argumentsFor(call, [
-        horizontal ? 'price' : 'series',
-        'title',
-        'color',
-        horizontal ? 'linestyle' : 'linewidth',
-        horizontal ? 'linewidth' : 'style',
-      ]);
-      const values = series(get(horizontal ? 'price' : 'series'));
-      const style = get('style', 'plot.style_line');
-      const color = asString(
-        get('color', palette[layer.traces.length % palette.length]),
-        'Color',
-      );
-      if (!/^#[\da-f]{6}(?:[\da-f]{2})?$/i.test(color))
-        throw new Error('Use a Pine color constant or hex color.');
-      layer.traces.push({
-        values,
-        label: asString(get('title', `Plot ${layer.traces.length + 1}`), 'Plot title'),
-        color,
-        histogram: style === 'plot.style_histogram' || style === 'plot.style_columns',
-        style: style === 'plot.style_circles' ? 'dots' : undefined,
-      });
-      return;
-    }
+    if (condition) throw new Error('Put plots outside conditional blocks.');
+    return output.run(argumentsFor(call, output), context);
+  }
+  const isOutput = (name: string) =>
+    Object.hasOwn(outputs, name) && (!!catalog || !outputs[name].catalog);
+
+  function declare(call: Call, condition: Series | undefined) {
+    if (declared || condition)
+      throw new Error('Use one declaration at the start of the script.');
+    strategy = call.name === 'strategy';
+    if (strategy && catalog) throw new Error('Catalog formulas must use indicator().');
+    const get = argumentsFor(call, {
+      keys: ['title', 'shorttitle', 'overlay', 'format', 'precision'],
+      named: strategy ? ['process_orders_on_close'] : ['ats_replaces'],
+    });
+    layer.label = context.string(get('title'), 'Script title').trim() || 'Untitled script';
+    layer.overlay = !!context.number(get('overlay', 0), 'Overlay', 0, 1);
+    onClose = !!context.number(get('process_orders_on_close', 0), 'Process orders on close', 0, 1);
+    const format = context.string(get('format', 'format.inherit'), 'Format').replace('format.', '');
+    if (format !== 'inherit') layer.format = format as LayerFormat;
+    const precision = context.number(get('precision', -1), 'Precision', -1, 8);
+    if (precision >= 0) layer.precision = Math.round(precision);
+    if (catalog) layer.replaces = context.string(get('ats_replaces', ''), 'Replaced element') || undefined;
+    declared = true;
+  }
+
+  function execute(call: Call, condition: Series | undefined) {
+    if (call.name === 'indicator' || call.name === 'strategy') return declare(call, condition);
+    if (!declared) throw new Error('Start with indicator() or strategy().');
+    if (isOutput(call.name)) return void draw(call, condition);
     if (
       strategy &&
       ['strategy.entry', 'strategy.close', 'strategy.close_all'].includes(call.name)
@@ -427,10 +288,10 @@ export function runPine(source: string, bars: Bar[], interval: Interval): Result
       if (orders.length >= 40) throw new Error('Use at most 40 order instructions.');
       const entry = call.name === 'strategy.entry',
         all = call.name === 'strategy.close_all';
-      const get = argumentsFor(call, entry ? ['id', 'direction'] : all ? [] : ['id'], [
-        'comment',
-      ]);
-      const id = all ? undefined : asString(get('id'), 'Order ID');
+      const get = argumentsFor(call, {
+        keys: entry ? ['id', 'direction'] : all ? [] : ['id'], named: ['comment'],
+      });
+      const id = all ? undefined : context.string(get('id'), 'Order ID');
       const direction = entry ? get('direction') : undefined;
       if (entry && direction !== 'strategy.long' && direction !== 'strategy.short')
         throw new Error('Use strategy.long or strategy.short.');
@@ -438,7 +299,7 @@ export function runPine(source: string, bars: Bar[], interval: Interval): Result
         id,
         type: entry ? 'entry' : 'close',
         side: entry ? (direction === 'strategy.long' ? 1 : -1) : undefined,
-        condition: condition ?? series(1),
+        condition: condition ?? context.series(1),
       });
       return;
     }
@@ -463,7 +324,7 @@ export function runPine(source: string, bars: Bar[], interval: Interval): Result
       }
       if (text.startsWith('if ')) {
         if (!declared) throw new Error('Start with indicator() or strategy().');
-        const condition = series(evaluate(parseExpression(text.slice(3))));
+        const condition = context.series(evaluate(parseExpression(text.slice(3))));
         blocks.push({
           indent,
           condition: parent
@@ -481,7 +342,12 @@ export function runPine(source: string, bars: Bar[], interval: Interval): Result
         if (parent) throw new Error('Assignments inside if blocks are unsupported.');
         const names = assignment[1].match(/\w+/g);
         if (!names?.[0]) throw new Error('Expected an assignment name.');
-        const value = evaluate(parseExpression(assignment[2]));
+        const parsed = parseExpression(assignment[2]);
+        // plot() and hline() return a handle that fill() can use.
+        const value = parsed.kind === 'call' && isOutput(parsed.name)
+          ? draw(parsed, undefined)
+          : evaluate(parsed);
+        if (value === undefined) throw new Error('That statement does not return a value.');
         if (names.length > 1) {
           if (!isTuple(value) || names.length !== value.length)
             throw new Error('Tuple size does not match the assignment.');
@@ -507,7 +373,9 @@ export function runPine(source: string, bars: Bar[], interval: Interval): Result
   if (opening !== undefined)
     throw new Error(`Line ${program.at(-1)?.line}: Add an indented if body.`);
   if (!declared) throw new Error('Start with indicator() or strategy().');
-  if (!strategy && !layer.traces.length)
+  if (!strategy && !catalog && !layer.traces.length)
+    throw new Error('Add a plot() or hline() to display this indicator.');
+  if (catalog && !program.some(({ text }) => /\b(plot|hline|ats\.level|ats\.volume_profile)\s*\(/.test(text)))
     throw new Error('Add a plot() or hline() to display this indicator.');
   return {
     title: layer.label,

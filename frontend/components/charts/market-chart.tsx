@@ -67,7 +67,8 @@ export default function MarketChart({
   const selected = bars[selectedIndex];
   const from = bars[view.start];
   const to = bars[view.start + view.count - 1];
-  const paneCount = layers.filter((layer) => !layer.overlay && layer.traces.length).length;
+  const paneCount = layers.filter((layer) => !layer.overlay && layer.traces.some(
+    (trace) => !trace.hidden && trace.values.some(Number.isFinite))).length;
   const formatTime = timeZone === zone ? (time: number) =>
     !isCalendar(interval) && from && to && dayKey(from.t) !== dayKey(to.t)
       ? dateLabel(dayKey(time)) + ' ' + timeLabel(time, interval)
@@ -162,6 +163,7 @@ export default function MarketChart({
         </div>
       )}
       {selected && <ChartDataWindow bar={selected} index={selectedIndex} layers={layers}
+        bars={bars} visible={[view.start, view.start + view.count]}
         interval={interval} timeZone={timeZone} oldestLoaded={bars[0].t} oldestStored={history?.oldestStored} coverageStart={history?.coverageStart} />}
       {!!previews.length && (
         <p className="drill-hint">

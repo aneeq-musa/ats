@@ -1,0 +1,27 @@
+indicator("RSI", overlay=false, precision=2)
+rsi = ta.rsi(ats.source(source), length)
+plot(rsi, "RSI")
+upper_band = hline(upper_level, "Upper band", color=#787b86)
+hline(middle_level, "Middle band", color=#787b8680)
+lower_band = hline(lower_level, "Lower band", color=#787b86)
+fill(upper_band, lower_band, color=#7e57c21a, title="Background")
+smoothed = ats.ma(rsi, smoothing_length, smoothing_type)
+spread = ta.stdev(rsi, smoothing_length) * smoothing_deviation
+with_bands = smoothing_type == "SMA + Bollinger Bands"
+plot(smoothed, "Smoothing", color=#f0a22e)
+smoothing_upper = plot(with_bands ? smoothed + spread : na, "Smoothing upper band", color=#47a885)
+smoothing_lower = plot(with_bands ? smoothed - spread : na, "Smoothing lower band", color=#47a885)
+fill(smoothing_upper, smoothing_lower, color=#47a88519, title="Smoothing band fill")
+low_found = not na(ta.pivotlow(rsi, pivot_left, pivot_right))
+high_found = not na(ta.pivothigh(rsi, pivot_left, pivot_right))
+pivot_value = rsi[pivot_right]
+since_low = ta.barssince(low_found[1])
+since_high = ta.barssince(high_found[1])
+lower_price = low[pivot_right] < ta.valuewhen(low_found, low[pivot_right], 1)
+higher_price = high[pivot_right] > ta.valuewhen(high_found, high[pivot_right], 1)
+higher_rsi = pivot_value > ta.valuewhen(low_found, pivot_value, 1)
+lower_rsi = pivot_value < ta.valuewhen(high_found, pivot_value, 1)
+bullish = divergence and low_found and lower_price and higher_rsi and since_low >= range_min and since_low <= range_max
+bearish = divergence and high_found and higher_price and lower_rsi and since_high >= range_min and since_high <= range_max
+plot(bullish ? pivot_value : na, "Bullish divergence", color=#089981, linewidth=3, style=plot.style_circles, offset=-pivot_right)
+plot(bearish ? pivot_value : na, "Bearish divergence", color=#f23645, linewidth=3, style=plot.style_circles, offset=-pivot_right)

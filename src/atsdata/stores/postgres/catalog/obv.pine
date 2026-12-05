@@ -1,0 +1,12 @@
+indicator("OBV", overlay=false, format=format.volume)
+delta = ta.change(close)
+direction = delta > 0 ? 1 : delta < 0 ? -1 : 0
+obv = ta.cum(direction * volume)
+plot(obv, "OBV")
+smoothed = ats.ma(obv, smoothing_length, smoothing_type)
+spread = ta.stdev(obv, smoothing_length) * smoothing_deviation
+with_bands = smoothing_type == "SMA + Bollinger Bands"
+plot(smoothed, "Smoothing", color=#f0a22e)
+smoothing_upper = plot(with_bands ? smoothed + spread : na, "Smoothing upper band", color=#47a885)
+smoothing_lower = plot(with_bands ? smoothed - spread : na, "Smoothing lower band", color=#47a885)
+fill(smoothing_upper, smoothing_lower, color=#47a88519, title="Smoothing band fill")

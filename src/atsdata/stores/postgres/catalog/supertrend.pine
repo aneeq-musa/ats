@@ -1,0 +1,8 @@
+indicator("Supertrend", overlay=true)
+[trend, direction] = ta.supertrend(multiplier, length)
+rising = direction < 0
+middle = plot((open + close) / 2, "Body middle", display=display.none)
+up_line = plot(rising ? trend : na, "Up trend", color=#089981, linewidth=1, style=plot.style_linebr)
+down_line = plot(rising ? na : trend, "Down trend", color=#f23645, linewidth=1, style=plot.style_linebr)
+fill(middle, up_line, color=#08998126, title="Uptrend background")
+fill(middle, down_line, color=#f2364526, title="Downtrend background")

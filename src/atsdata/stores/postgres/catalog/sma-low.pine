@@ -1,0 +1,5 @@
+indicator("SMA Low", overlay=true)
+base = ta.sma(ats.source(source), length)
+rising = color_by_direction and base > base[1]
+falling = color_by_direction and base < base[1]
+plot(base, "SMA Low", color=rising ? up_color : falling ? down_color : indicator_color, offset=offset)

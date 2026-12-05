@@ -1,11 +1,16 @@
 import 'server-only';
 
 export async function readFoundation<T>(
-  operation: 'get_bars' | 'get_ticks' | 'data_status' | 'get_snapshot' | 'job_status',
+  operation: 'get_bars' | 'get_ticks' | 'data_status' | 'get_snapshot' | 'job_status'
+    | 'get_corporate_actions' | 'get_earnings',
   args: object,
   signal?: AbortSignal,
 ): Promise<T> {
   return request<T>('/v1/' + operation, args, signal);
+}
+
+export function readIndicatorCatalog<T>(): Promise<T> {
+  return request<T>('/v1/indicators');
 }
 
 export async function readDataExport<T>(path: string, signal?: AbortSignal): Promise<T> {

@@ -1,0 +1,49 @@
+{
+  "order": 19,
+  "name": "Support / Resistance",
+  "short": "S/R",
+  "group": "Chart layers",
+  "color": "#f59e0b",
+  "length": 20,
+  "parameters": {
+    "basis": "Wicks",
+    "show_support": true,
+    "show_resistance": true,
+    "price_labels": false
+  },
+  "inputs": {
+    "length": {
+      "type": "int",
+      "label": "Lookback",
+      "min": 1,
+      "max": 1000,
+      "summary": true
+    },
+    "basis": {
+      "type": "select",
+      "label": "Measure from",
+      "options": [
+        {
+          "value": "Wicks",
+          "label": "Highs and lows"
+        },
+        {
+          "value": "Closes",
+          "label": "Closing prices"
+        }
+      ]
+    },
+    "show_support": {
+      "type": "bool",
+      "label": "Show support"
+    },
+    "show_resistance": {
+      "type": "bool",
+      "label": "Show resistance"
+    },
+    "price_labels": {
+      "type": "bool",
+      "label": "Show prices on the scale"
+    }
+  }
+}
