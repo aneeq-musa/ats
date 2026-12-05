@@ -6,7 +6,7 @@
 catalog/*.json + *.pine  ->  data service startup  ->  chart_indicators table  ->  GET /v1/indicators  ->  chart
 ```
 
-1. The built-in indicators are shipped as a pair of files each in [`src/atsdata/stores/postgres/catalog/`](../src/atsdata/stores/postgres/catalog): `<id>.json` (name, defaults, settings) and `<id>.pine` (formula).
+1. The built-in indicators are shipped as a pair of files each in [`backend/src/atsdata/stores/postgres/catalog/`](../backend/src/atsdata/stores/postgres/catalog): `<id>.json` (name, defaults, settings) and `<id>.pine` (formula).
 2. On startup the data service loads them into the `chart_indicators` table.
 3. The frontend reads enabled rows from the service and runs each formula on the candles loaded in the browser. No indicator values are stored.
 4. A user's choices (which indicators are on, changed settings, styles) are saved in their browser, not in the database.
@@ -55,7 +55,7 @@ A new calculation or a new kind of drawing needs code; see [formulas and renderi
 
 On startup the service inserts newly shipped indicators and updates built-in rows. `chart_indicator_seeds` records what was last shipped, so values edited in the database are kept and deleted rows stay deleted. `formula`, `parameters` and `inputs` are replaced only together.
 
-Catalogs from the earlier layout, with built-in chart layers, are converted to formulas and keep their changed settings. [`catalog-legacy.json`](../src/atsdata/stores/postgres/catalog-legacy.json) holds the old definitions used to recognise them. Rebuild the data service together with the frontend: the new frontend cannot draw an old catalog.
+Catalogs from the earlier layout, with built-in chart layers, are converted to formulas and keep their changed settings. [`catalog-legacy.json`](../backend/src/atsdata/stores/postgres/catalog-legacy.json) holds the old definitions used to recognise them. Rebuild the data service together with the frontend: the new frontend cannot draw an old catalog.
 
 ## What each indicator calculates
 

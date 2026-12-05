@@ -3,8 +3,9 @@
 import subprocess
 from pathlib import Path
 
+root = Path(__file__).resolve().parents[2]
 values = []
-for file in (Path("phase0/.env"), Path(".env")):
+for file in (root / ".env", root / "backend/phase0/.env", root / "phase0/.env"):
     if not file.exists():
         continue
     for line in file.read_text().splitlines():
@@ -14,13 +15,12 @@ for file in (Path("phase0/.env"), Path(".env")):
         value = value.strip().strip("\"'")
         if any(word in key for word in ("KEY", "TOKEN", "SECRET", "PASSWORD")) and len(value) > 8:
             values.append(value.encode())
-files = (
-    subprocess.check_output(["git", "diff", "--cached", "--name-only", "-z"]).decode().split("\0")
-)
+staged = ["git", "diff", "--cached", "--name-only", "-z"]
+files = subprocess.check_output(staged, cwd=root).decode().split("\0")
 failed = [
     file
     for file in files
-    if file and Path(file).is_file() and any(v in Path(file).read_bytes() for v in values)
+    if file and (root / file).is_file() and any(v in (root / file).read_bytes() for v in values)
 ]
 print("Staged secret scan:", "FAIL" if failed else "PASS")
 if failed:

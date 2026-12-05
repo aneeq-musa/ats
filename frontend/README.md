@@ -18,7 +18,7 @@ For frontend development directly on your machine, start the Python services wit
 
 ```sh
 npm ci
-node --env-file=../.env --run dev
+ATS_API_KEY="$(grep '^ATS_API_KEY=' ../.env | cut -d= -f2-)" npm run dev
 ```
 
 The server reads `ATS_API_KEY` and accepts `ATS_API_URL`, defaulting to the Python API at port 8000 on loopback.
@@ -91,4 +91,4 @@ Validation uses consecutive complete candles through the configured holding hori
 - `modules/` contains the research screens and navigation registry. `lib/research/` contains the shared rule evaluator and browser version store.
 - `components/` supplies the shared workspace, instrument lookup and research-window controls.
 
-Run `npm test`, `npm run typecheck`, and `npm run build` in this directory. To exercise both MCP transports against Compose, run `PYTHONPATH=src .venv/bin/python scripts/smoke_mcp.py` from the repository root.
+Run `npm test`, `npm run typecheck`, and `npm run build` in this directory. To exercise both MCP transports against Compose, see the [backend guide](../backend/README.md).

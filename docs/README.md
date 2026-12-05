@@ -6,7 +6,7 @@ Where a document belongs:
 | --- | --- |
 | Both the frontend and the backend | `docs/` (this folder) |
 | Only the frontend | [`frontend/docs/`](../frontend/docs) |
-| Only the backend | `docs/` for now; the backend code does not have its own folder yet |
+| Only the backend | [`backend/docs/`](../backend/docs) |
 
 ## Shared
 
@@ -14,10 +14,12 @@ Where a document belongs:
 
 ## Backend
 
-- [System overview](SYSTEM_OVERVIEW.md)
-- [Runbook](RUNBOOK.md)
+- [Backend guide](../backend/README.md)
+- [System overview](../backend/docs/SYSTEM_OVERVIEW.md)
+- [Runbook](../backend/docs/RUNBOOK.md)
 
 ## Frontend
 
+- [Frontend guide](../frontend/README.md)
 - [Formulas and chart rendering](../frontend/docs/formulas-and-rendering.md)
 - [Indicator verification ledger](../frontend/docs/indicator-audit.md)

@@ -2,7 +2,7 @@
 
 ## Startup and health
 
-Run `python3 scripts/bootstrap.py`, then `docker compose up --build -d`. Credentials remain in `.env`; no command needs a key value in its arguments. The CLI runs with `docker compose exec -T app ats ...`.
+From the repository root, run `python3 backend/scripts/bootstrap.py`, then `docker compose up --build -d`. Credentials remain in `.env`; no command needs a key value in its arguments. The CLI runs with `docker compose exec -T app ats ...`.
 
 Check `/health`, authenticated `/v1/ops/status` and `/metrics`. Inspect source headers and `data_status` before using a dataset. The worker owns four separate priority pools and one scheduler; the gateway has both a single Compose replica and a Postgres ownership lock. Do not run another upstream stream client while it is active.
 
@@ -42,13 +42,13 @@ docker compose exec -T postgres pg_dump -U ats -Fc -T bar_files -T data_coverage
 docker compose start app worker gateway
 ```
 
-Copy the dump and manifest bundle together. PostgreSQL native physical base backups and archived WAL enable PITR. The disposable drill is:
+Copy the dump and manifest bundle together. PostgreSQL native physical base backups and archived WAL enable PITR. The disposable drill, run from `backend/`, is:
 
 ```sh
 .venv/bin/python scripts/pitr_drill.py --source ats-postgres-test --user postgres --database ats
 ```
 
-It runs only against the isolated test container, restores into a disposable pinned-image container, verifies one pre-target row and exclusion of the later transaction, then removes the restore container. `docs/pitr-drill.json` records the successful run. It does not touch the Compose application database.
+It runs only against the isolated test container, restores into a disposable pinned-image container, verifies one pre-target row and exclusion of the later transaction, then removes the restore container. `backend/docs/pitr-drill.json` records the successful run. It does not touch the Compose application database.
 
 Restore logical snapshots into an **empty** scratch database first. Load the Postgres dump; run migrations; set DATABASE_URL and PARQUET_ROOT for the scratch target; run `python -m atsdata.tools.maintenance restore-manifest <bundle>`. The helper refuses a non-empty manifest, verifies file checksums, rebuilds coverage and revision counters, and copies files into the target root. Validate with `verify-files` and compare a known query before changing application connections. The integration restore drill does this rebuild against real Postgres/Parquet.
 
@@ -56,7 +56,7 @@ Keep archived WAL until it is no longer needed by a verified base backup/recover
 
 ## Monitoring
 
-`config/alerts.yaml` and `config/observability-dashboard.json` are importable monitoring artifacts; the MVP adds no monitoring UI or extra Compose service. Metrics cover query latency/hit ratio, queue states, daily provider calls, quarantine and gateway state. Alert delivery and the external dashboard rendering have not been configured or exercised. A bad price, missing dividend and split mismatch are covered by quality tests. Independent consolidated volume ground truth remains unavailable.
+`backend/config/alerts.yaml` and `backend/config/observability-dashboard.json` are importable monitoring artifacts; the MVP adds no monitoring UI or extra Compose service. Metrics cover query latency/hit ratio, queue states, daily provider calls, quarantine and gateway state. Alert delivery and the external dashboard rendering have not been configured or exercised. A bad price, missing dividend and split mismatch are covered by quality tests. Independent consolidated volume ground truth remains unavailable.
 
 ## Safety boundaries
 

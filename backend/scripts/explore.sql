@@ -1,4 +1,4 @@
--- DuckDB init for browsing ATS data. Used by scripts/explore.sh.
+-- DuckDB init for browsing ATS data. Used by backend/scripts/explore.sh from the repository root.
 -- Postgres tables appear under the `ats` catalog (read-only);
 -- Parquet bars appear as the views `bars` and `bar_index`.
 INSTALL postgres;

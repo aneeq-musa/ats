@@ -1,0 +1,12 @@
+.venv
+phase0
+probes
+tests
+docs
+data
+.env
+.env.*
+**/__pycache__
+**/*.egg-info
+.*_cache
+.hypothesis

@@ -15,7 +15,7 @@ async def main():
     import os
 
     load_environment()
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[2]
     params = StdioServerParameters(
         command="/usr/local/bin/docker",
         args=[
@@ -68,7 +68,10 @@ async def main():
                 assert not snapshot.is_error
                 body = snapshot.structured_content
                 assert body["data"]["reference"]["data"]["status"] == "resolved"
-                assert len(body["data"]["daily_bars"]["data"]) > 200
+                daily = body["data"]["daily_bars"]
+                # Large snapshots keep only part of the year inline; the total says what exists.
+                inline = daily["meta"].get("inline", {})
+                assert inline.get("total_rows", len(daily["data"])) > 200
                 assert body["data"]["fundamentals"]["data"]
                 assert body["data"]["news"]["data"]
                 assert "news_context" in body["data"]

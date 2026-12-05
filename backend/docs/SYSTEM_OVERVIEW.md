@@ -37,7 +37,7 @@ Marketaux sentiment still checks the entity symbol against the requested ticker.
 
 "Claude is the presentation layer. Our local service identifies the stock, reads stored data and queues missing data from configured vendors. Workers normalize it, track coverage and save it for reuse. A separate gateway handles explicit live IEX trade and quote subscriptions. Each result carries sources and limitations."
 
-Share the [architecture diagram as a PDF](../output/pdf/system-architecture.pdf) or [PNG](../output/system-architecture.png).
+Share the [architecture diagram as a PDF](architecture/system-architecture.pdf) or [PNG](architecture/system-architecture.png).
 
 ```mermaid
 flowchart TD
