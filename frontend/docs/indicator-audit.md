@@ -2,7 +2,7 @@
 
 All 25 catalog indicators have been worked through. **Done** means:
 
-- values match a second, independently written implementation of the published definition, candle by candle, on generated one-minute data (`tests/indicators.test.mjs`);
+- values match a second, independently written implementation of the published definition, candle by candle, on generated one-minute data (`frontend/tests/indicators.test.mjs`);
 - the settings listed are stored in the database, validated, and run at their numeric limits;
 - the indicator was drawn on stored AAPL candles in a test copy of the app, with no calculation or console errors.
 

@@ -50,59 +50,11 @@ The Pine interpreter supports common calculations, plots, and market entries and
 
 Use **Indicators** on either chart to select studies. Open settings from a selected indicator’s chip to change **Inputs**, **Style**, or **Visibility**. The chart applies changes when you click **Apply**. Preferences are saved per browser and shared between the Market Workbench and Strategy Builder. **Reset defaults** restores the catalog settings after you apply it.
 
-Calculation timeframe settings build the larger candles from the candles loaded on the chart, never from later ones. Load more history if a long length shows no value. VWAP supports calendar, earnings, dividend and split anchors; the event anchors depend on the dates the data foundation has on record. The volume profile spreads each chart candle's volume across its high–low range, so it is an estimate. See [INDICATOR_AUDIT.md](INDICATOR_AUDIT.md) for what has been checked and where each indicator differs from TradingView.
+## Documentation
 
-## Indicator catalog
-
-ATS reads enabled indicators from the Postgres `chart_indicators` table. Every indicator is one row: a formula, default values and a description of its settings. The frontend has no per-indicator code.
-
-### Add an indicator
-
-For a single installation, insert a row (open `docker compose exec postgres psql -U ats -d ats` from the repository root) and refresh the chart:
-
-```sql
-INSERT INTO chart_indicators
-    (id, name, short_name, category, color, length, parameters, inputs, formula)
-VALUES (
-    'smoothed-range', 'Smoothed Candle Range', 'Range', 'Volatility', '#087d70', 14,
-    '{"scale": 1.0}',
-    '{"length":{"label":"Lookback","min":1,"max":1000,"summary":true},
-      "scale":{"label":"Range multiplier","min":0.01,"step":0.01}}',
-    $pine$
-indicator("Smoothed Candle Range")
-plot(ta.sma(high - low, length) * scale, "Range")
-$pine$
-);
-```
-
-To ship it with ATS, add `<id>.json` (settings) and `<id>.pine` (formula) to `src/atsdata/stores/postgres/catalog/`, then add a reference test for it in `tests/indicators.test.mjs`; the test suite fails while a shipped indicator has none. Any existing pair is a template.
-
-Set `enabled = false` to remove an indicator from the menu while keeping its definition.
-
-### Settings
-
-`length` and `multiplier` are columns. Every other default goes in `parameters`. Each value is available to the formula as a variable of the same name, and `indicator_color` holds the row's color. `inputs` describes the dialog, in order:
-
-| Property | Meaning |
-| --- | --- |
-| `type` | `int`, `float`, `bool`, `text`, `select`, `source`, `color`, `timeframe` or `anchor`. Inferred from the default when omitted. |
-| `label`, `help`, `group` | Text shown in the dialog. |
-| `min`, `max`, `step` | Numeric limits. |
-| `options` | `[{"value": "...", "label": "..."}]` for `select`. |
-| `when` | `{"other_setting": [allowed values]}` enables the field. |
-| `toggle` | Name of a boolean setting drawn as the field's checkbox. |
-| `summary` | Show the value beside the indicator's name. |
-| `wait` | On a `timeframe` field: name of the "wait for timeframe close" boolean. |
-
-A `timeframe` setting needs no formula code. An `anchor` setting is passed to `ats.vwap` or `ats.vwap_stats`. Style controls are derived from what the formula draws.
-
-### Formulas
-
-Formulas use the Pine subset in `lib/research/pine.ts`. A formula declares `indicator()` and draws with `plot()`, `hline()`, `fill()`, `ats.level()` or `ats.volume_profile()`. The available functions are listed in `lib/research/pine-functions.ts` and the drawing statements in `lib/research/pine-outputs.ts`. Names starting `ats.` or `ats_` are catalog extensions and are rejected in user scripts. A new calculation is one entry in the function registry; every formula can then use it. A bad formula reports its error beside that indicator without stopping the others.
-
-### Upgrades
-
-On startup the data service inserts newly shipped indicators and updates built-in rows. `chart_indicator_seeds` records what was last shipped, so values edited in the database are kept and deleted rows stay deleted. `formula`, `parameters` and `inputs` are replaced only together. Catalogs from the earlier layout, with built-in chart layers, are converted to formulas and keep their changed settings. Restart or rebuild the data service together with the frontend: an old catalog cannot be drawn by the new frontend.
+- [How indicators work](../docs/indicators.md): data flow, calculations, settings, adding and upgrading.
+- [Formulas and chart rendering](docs/formulas-and-rendering.md): the formula functions and the frontend code behind them.
+- [Indicator verification ledger](docs/indicator-audit.md): what has been checked and where each indicator differs from TradingView.
 
 ## Try the visual-rule workflow
 
