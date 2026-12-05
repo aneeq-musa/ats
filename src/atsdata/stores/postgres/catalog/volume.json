@@ -1,0 +1,109 @@
+{
+  "order": 15,
+  "name": "Volume",
+  "short": "Volume",
+  "group": "Volume",
+  "color": "#167875",
+  "parameters": {
+    "color_previous": false,
+    "up_color": "#26a69a",
+    "down_color": "#ef5350",
+    "show_ma": false,
+    "ma_length": 20,
+    "ma_type": "SMA",
+    "timeframe": "chart",
+    "wait_close": true
+  },
+  "inputs": {
+    "color_previous": {
+      "type": "bool",
+      "label": "Color by previous close"
+    },
+    "up_color": {
+      "type": "color",
+      "label": "Up color",
+      "group": "Colors"
+    },
+    "down_color": {
+      "type": "color",
+      "label": "Down color",
+      "group": "Colors"
+    },
+    "show_ma": {
+      "type": "bool",
+      "label": "Show volume moving average",
+      "group": "Moving average"
+    },
+    "ma_length": {
+      "type": "int",
+      "label": "MA length",
+      "min": 1,
+      "max": 1000,
+      "group": "Moving average",
+      "when": {
+        "show_ma": [
+          true
+        ]
+      }
+    },
+    "ma_type": {
+      "type": "select",
+      "label": "MA type",
+      "options": [
+        {
+          "value": "SMA",
+          "label": "SMA"
+        },
+        {
+          "value": "EMA",
+          "label": "EMA"
+        },
+        {
+          "value": "RMA",
+          "label": "SMMA (RMA)"
+        },
+        {
+          "value": "WMA",
+          "label": "WMA"
+        },
+        {
+          "value": "VWMA",
+          "label": "VWMA"
+        }
+      ],
+      "group": "Moving average",
+      "when": {
+        "show_ma": [
+          true
+        ]
+      }
+    },
+    "timeframe": {
+      "type": "timeframe",
+      "label": "Calculation timeframe",
+      "group": "Calculation",
+      "wait": "wait_close",
+      "summary": true,
+      "help": "Larger candles are built from the candles loaded on the chart."
+    },
+    "wait_close": {
+      "type": "bool",
+      "label": "Wait for timeframe close",
+      "group": "Calculation",
+      "when": {
+        "timeframe": [
+          "2s",
+          "1m",
+          "2m",
+          "5m",
+          "15m",
+          "30m",
+          "1h",
+          "1d",
+          "1w",
+          "1M"
+        ]
+      }
+    }
+  }
+}

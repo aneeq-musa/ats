@@ -1,0 +1,16 @@
+indicator("CCI", overlay=false, precision=2)
+src = ats.source(source)
+deviation = ta.dev(src, length)
+cci = deviation == 0 ? 0 : (src - ta.sma(src, length)) / (constant * deviation)
+plot(cci, "CCI")
+upper_band = hline(upper_level, "Upper band", color=#787b86)
+hline(middle_level, "Middle band", color=#787b8680)
+lower_band = hline(lower_level, "Lower band", color=#787b86)
+fill(upper_band, lower_band, color=#2196f31a, title="Background")
+smoothed = ats.ma(cci, smoothing_length, smoothing_type)
+spread = ta.stdev(cci, smoothing_length) * smoothing_deviation
+with_bands = smoothing_type == "SMA + Bollinger Bands"
+plot(smoothed, "Smoothing", color=#f0a22e)
+smoothing_upper = plot(with_bands ? smoothed + spread : na, "Smoothing upper band", color=#47a885)
+smoothing_lower = plot(with_bands ? smoothed - spread : na, "Smoothing lower band", color=#47a885)
+fill(smoothing_upper, smoothing_lower, color=#47a88519, title="Smoothing band fill")

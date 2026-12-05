@@ -14,7 +14,9 @@ import {
 } from './chart-data';
 
 function createMarketChart(host: HTMLDivElement) {
-  const chart = createChart(host);
+  // autoSize must be set at creation: enabled later, the library leaves its wrapper at the
+  // first pixel size, which clips indicator panes and the expanded chart.
+  const chart = createChart(host, { autoSize: true });
   const candles = chart.addSeries(CandlestickSeries, {
     upColor: bull, downColor: bear, wickUpColor: '#fff', wickDownColor: '#fff',
     borderVisible: false,
@@ -66,7 +68,7 @@ export function useMarketChart({
   const [active, setActive] = useState<number>();
   const timeline = useMemo(() => chartTimeline(bars, interval), [bars, interval]);
   const barTimes = useMemo(() => bars.map((bar) => bar.t), [bars]);
-  const replaceVolume = layers.some((layer) => layer.id === 'volume');
+  const replaceVolume = layers.some((layer) => layer.replaces === 'volume');
   const hoveredBar = useEffectEvent((event: MouseEventParams<Time>) => {
     if (pinSelection.current) return;
     const index = typeof event.time === 'number' ? timeline.indexByTime.get(event.time) : undefined;
@@ -196,9 +198,9 @@ export function useMarketChart({
   useEffect(() => {
     const instance = engine.current;
     if (!instance) return;
-    const remove = addStudies(instance.chart, line ? instance.line : instance.candles, bars, layers);
+    const remove = addStudies(instance.chart, line ? instance.line : instance.candles, bars, interval, layers);
     return () => { if (engine.current === instance) remove(); };
-  }, [bars, layers, line]);
+  }, [bars, interval, layers, line]);
 
   useEffect(() => {
     const mapped: SeriesMarker<Time>[] = [];

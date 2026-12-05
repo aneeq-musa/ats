@@ -1,0 +1,2 @@
+indicator("WMA", overlay=true)
+plot(ta.wma(ats.source(source), length), "WMA", offset=offset)

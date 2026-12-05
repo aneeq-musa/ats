@@ -13,6 +13,7 @@ from atsdata.domain.models import ProviderError
 from atsdata.observability.ops import metrics, status
 from atsdata.ports.context import request_context
 from atsdata.runtime import create_service
+from atsdata.stores.postgres.indicators import list_indicators
 from atsdata.tools.bounds import Bounds
 from atsdata.tools.dispatcher import Dispatcher
 from atsdata.tools.mcp_server import create_mcp
@@ -81,6 +82,15 @@ def create_app(dispatcher=None, auth=None):
     @app.get("/health")
     def health():
         return {"status": "ok", "schema_version": 1}
+
+    @app.get("/v1/indicators")
+    def indicators():
+        context = request_context.get()
+        auth.check(context["consumer"], context["consumer_config"], "indicators")
+        return [
+            {key: value for key, value in row.items() if value is not None}
+            for row in list_indicators()
+        ]
 
     @app.get("/v1/schemas")
     def schemas():

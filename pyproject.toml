@@ -38,4 +38,4 @@ type = "forbidden"
 source_modules = ["atsdata.providers", "atsdata.stores"]
 forbidden_modules = ["atsdata.service", "atsdata.planner", "atsdata.realtime", "atsdata.api", "atsdata.tools", "atsdata.workers"]
 [tool.setuptools.package-data]
-atsdata = ["stores/postgres/*.sql"]
+atsdata = ["stores/postgres/*.sql", "stores/postgres/*.json", "stores/postgres/catalog/*"]

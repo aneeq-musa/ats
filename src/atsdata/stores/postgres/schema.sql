@@ -115,3 +115,35 @@ CREATE TABLE IF NOT EXISTS bar_revisions (
  instrument_id text NOT NULL, timeframe text NOT NULL, feed text NOT NULL,
  revision integer NOT NULL, PRIMARY KEY(instrument_id,timeframe,feed)
 );
+
+CREATE TABLE IF NOT EXISTS chart_indicators (
+ id text PRIMARY KEY CHECK (id ~ '^[a-z0-9][a-z0-9_-]{0,99}$'),
+ name text NOT NULL CHECK (length(btrim(name)) BETWEEN 1 AND 100),
+ short_name text NOT NULL CHECK (length(btrim(short_name)) BETWEEN 1 AND 100),
+ category text NOT NULL CHECK (length(btrim(category)) BETWEEN 1 AND 100),
+ color text NOT NULL CHECK (color ~ '^#[0-9a-fA-F]{6}$'),
+ formula text NOT NULL CHECK (length(btrim(formula)) BETWEEN 1 AND 20000),
+ length integer CHECK (length BETWEEN 1 AND 1000),
+ multiplier double precision CHECK (multiplier > 0 AND multiplier < 'Infinity'),
+ parameters json NOT NULL DEFAULT '{}' CHECK (
+  json_typeof(parameters) = 'object' AND octet_length(parameters::text) <= 16384
+ ),
+ inputs json NOT NULL DEFAULT '{}' CHECK (
+  json_typeof(inputs) = 'object' AND octet_length(inputs::text) <= 32768
+ ),
+ bounds double precision[] NOT NULL DEFAULT '{}' CHECK (
+  cardinality(bounds) = 0 OR (
+   cardinality(bounds) = 2 AND bounds[1] IS NOT NULL AND bounds[2] IS NOT NULL
+   AND bounds[1] > '-Infinity' AND bounds[2] < 'Infinity' AND bounds[1] < bounds[2]
+  )
+ ),
+ default_visible boolean NOT NULL DEFAULT false,
+ enabled boolean NOT NULL DEFAULT true,
+ sort_order integer NOT NULL DEFAULT 100
+);
+
+-- What was last shipped for each built-in indicator; see stores/postgres/indicators.py.
+CREATE TABLE IF NOT EXISTS chart_indicator_seeds (
+ id text PRIMARY KEY, definition json NOT NULL
+);
+DROP TABLE IF EXISTS chart_indicator_migrations;

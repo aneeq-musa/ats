@@ -1,0 +1,4 @@
+indicator("Volume", overlay=false, format=format.volume, ats_replaces="volume")
+reference = color_previous ? close[1] : open
+plot(volume, "Volume", style=plot.style_columns, color=close >= reference ? up_color : down_color)
+plot(show_ma ? ats.ma(volume, ma_length, ma_type) : na, "Volume MA", color=#2962ff)

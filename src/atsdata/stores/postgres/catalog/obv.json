@@ -1,0 +1,108 @@
+{
+  "order": 20,
+  "name": "On Balance Volume",
+  "short": "OBV",
+  "group": "Volume",
+  "color": "#474caf",
+  "parameters": {
+    "smoothing_type": "None",
+    "smoothing_length": 14,
+    "smoothing_deviation": 2.0,
+    "timeframe": "chart",
+    "wait_close": true
+  },
+  "inputs": {
+    "smoothing_type": {
+      "type": "select",
+      "label": "Smoothing type",
+      "group": "Smoothing",
+      "options": [
+        {
+          "value": "None",
+          "label": "None"
+        },
+        {
+          "value": "SMA",
+          "label": "SMA"
+        },
+        {
+          "value": "SMA + Bollinger Bands",
+          "label": "SMA + Bollinger Bands"
+        },
+        {
+          "value": "EMA",
+          "label": "EMA"
+        },
+        {
+          "value": "RMA",
+          "label": "SMMA (RMA)"
+        },
+        {
+          "value": "WMA",
+          "label": "WMA"
+        },
+        {
+          "value": "VWMA",
+          "label": "VWMA"
+        }
+      ]
+    },
+    "smoothing_length": {
+      "type": "int",
+      "label": "Smoothing length",
+      "min": 1,
+      "max": 1000,
+      "group": "Smoothing",
+      "when": {
+        "smoothing_type": [
+          "SMA",
+          "SMA + Bollinger Bands",
+          "EMA",
+          "RMA",
+          "WMA",
+          "VWMA"
+        ]
+      }
+    },
+    "smoothing_deviation": {
+      "type": "float",
+      "label": "Bollinger standard deviations",
+      "min": 0.001,
+      "max": 50,
+      "step": 0.1,
+      "group": "Smoothing",
+      "when": {
+        "smoothing_type": [
+          "SMA + Bollinger Bands"
+        ]
+      }
+    },
+    "timeframe": {
+      "type": "timeframe",
+      "label": "Calculation timeframe",
+      "group": "Calculation",
+      "wait": "wait_close",
+      "summary": true,
+      "help": "Larger candles are built from the candles loaded on the chart."
+    },
+    "wait_close": {
+      "type": "bool",
+      "label": "Wait for timeframe close",
+      "group": "Calculation",
+      "when": {
+        "timeframe": [
+          "2s",
+          "1m",
+          "2m",
+          "5m",
+          "15m",
+          "30m",
+          "1h",
+          "1d",
+          "1w",
+          "1M"
+        ]
+      }
+    }
+  }
+}

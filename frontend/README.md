@@ -6,7 +6,15 @@ A local Next.js App Router interface for the ATS Python data foundation. The ter
 
 From the repository root, run `docker compose up --build -d` and open [the workbench](http://127.0.0.1:3000). Set `ATS_UI_PORT` if port 3000 is occupied. Compose passes the consumer key only to the Next.js server and publishes the terminal on loopback. Keep the terminal within the existing personal development environment and provider licence boundaries.
 
-For local frontend development with the Python services running, use Node 22.13 or later. From `frontend/` run:
+For React development with hot reload in Docker, start the development frontend from the repository root:
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build -d app worker frontend
+```
+
+Open the same URL at [127.0.0.1:3000](http://127.0.0.1:3000). The development container mounts `app`, `components`, `lib`, and `modules` so source edits appear automatically. Rerun the command after editing dependencies or Next.js configuration.
+
+For frontend development directly on your machine, start the Python services with `docker compose up --build -d app worker` at the repository root. If the Docker frontend is running on port 3000, stop it with `docker compose stop frontend`. With Node 22.13 or later, run these commands from `frontend/`:
 
 ```sh
 npm ci
@@ -40,7 +48,61 @@ Open **Strategy builder** and paste a Pine v5 or v6 script into the editor. Sele
 
 The Pine interpreter supports common calculations, plots, and market entries and closes. The editor reports unsupported syntax with a line number. **Visual rules** opens the rule builder used in the workflow below.
 
-Use **Indicators** on either chart to select multiple studies. The catalog is loaded at runtime from `data/indicators.json`. Set `ATS_INDICATOR_CATALOG` in the frontend server environment to use another readable JSON file. In Docker, make that file available inside the frontend container. New catalog entries can reuse an existing `study` calculation with different defaults. Set `defaultVisible` for studies to show on first use or after Reset. A new calculation belongs in `lib/research/studies.ts`. Volume Profile estimates volume at price by spreading each candle’s volume across its high–low range.
+Use **Indicators** on either chart to select studies. Open settings from a selected indicator’s chip to change **Inputs**, **Style**, or **Visibility**. The chart applies changes when you click **Apply**. Preferences are saved per browser and shared between the Market Workbench and Strategy Builder. **Reset defaults** restores the catalog settings after you apply it.
+
+Calculation timeframe settings build the larger candles from the candles loaded on the chart, never from later ones. Load more history if a long length shows no value. VWAP supports calendar, earnings, dividend and split anchors; the event anchors depend on the dates the data foundation has on record. The volume profile spreads each chart candle's volume across its high–low range, so it is an estimate. See [INDICATOR_AUDIT.md](INDICATOR_AUDIT.md) for what has been checked and where each indicator differs from TradingView.
+
+## Indicator catalog
+
+ATS reads enabled indicators from the Postgres `chart_indicators` table. Every indicator is one row: a formula, default values and a description of its settings. The frontend has no per-indicator code.
+
+### Add an indicator
+
+For a single installation, insert a row (open `docker compose exec postgres psql -U ats -d ats` from the repository root) and refresh the chart:
+
+```sql
+INSERT INTO chart_indicators
+    (id, name, short_name, category, color, length, parameters, inputs, formula)
+VALUES (
+    'smoothed-range', 'Smoothed Candle Range', 'Range', 'Volatility', '#087d70', 14,
+    '{"scale": 1.0}',
+    '{"length":{"label":"Lookback","min":1,"max":1000,"summary":true},
+      "scale":{"label":"Range multiplier","min":0.01,"step":0.01}}',
+    $pine$
+indicator("Smoothed Candle Range")
+plot(ta.sma(high - low, length) * scale, "Range")
+$pine$
+);
+```
+
+To ship it with ATS, add `<id>.json` (settings) and `<id>.pine` (formula) to `src/atsdata/stores/postgres/catalog/`, then add a reference test for it in `tests/indicators.test.mjs`; the test suite fails while a shipped indicator has none. Any existing pair is a template.
+
+Set `enabled = false` to remove an indicator from the menu while keeping its definition.
+
+### Settings
+
+`length` and `multiplier` are columns. Every other default goes in `parameters`. Each value is available to the formula as a variable of the same name, and `indicator_color` holds the row's color. `inputs` describes the dialog, in order:
+
+| Property | Meaning |
+| --- | --- |
+| `type` | `int`, `float`, `bool`, `text`, `select`, `source`, `color`, `timeframe` or `anchor`. Inferred from the default when omitted. |
+| `label`, `help`, `group` | Text shown in the dialog. |
+| `min`, `max`, `step` | Numeric limits. |
+| `options` | `[{"value": "...", "label": "..."}]` for `select`. |
+| `when` | `{"other_setting": [allowed values]}` enables the field. |
+| `toggle` | Name of a boolean setting drawn as the field's checkbox. |
+| `summary` | Show the value beside the indicator's name. |
+| `wait` | On a `timeframe` field: name of the "wait for timeframe close" boolean. |
+
+A `timeframe` setting needs no formula code. An `anchor` setting is passed to `ats.vwap` or `ats.vwap_stats`. Style controls are derived from what the formula draws.
+
+### Formulas
+
+Formulas use the Pine subset in `lib/research/pine.ts`. A formula declares `indicator()` and draws with `plot()`, `hline()`, `fill()`, `ats.level()` or `ats.volume_profile()`. The available functions are listed in `lib/research/pine-functions.ts` and the drawing statements in `lib/research/pine-outputs.ts`. Names starting `ats.` or `ats_` are catalog extensions and are rejected in user scripts. A new calculation is one entry in the function registry; every formula can then use it. A bad formula reports its error beside that indicator without stopping the others.
+
+### Upgrades
+
+On startup the data service inserts newly shipped indicators and updates built-in rows. `chart_indicator_seeds` records what was last shipped, so values edited in the database are kept and deleted rows stay deleted. `formula`, `parameters` and `inputs` are replaced only together. Catalogs from the earlier layout, with built-in chart layers, are converted to formulas and keep their changed settings. Restart or rebuild the data service together with the frontend: an old catalog cannot be drawn by the new frontend.
 
 ## Try the visual-rule workflow
 

@@ -1,0 +1,190 @@
+{
+  "order": 16,
+  "name": "Volume Profile",
+  "short": "Volume Profile",
+  "group": "Volume",
+  "color": "#4a65bd",
+  "length": 24,
+  "parameters": {
+    "range": "All loaded candles",
+    "lookback": 100,
+    "row_layout": "Number of rows",
+    "row_size": 1.0,
+    "volume_mode": "Up/Down",
+    "value_area": 70,
+    "width": 30,
+    "placement": "Right",
+    "show_rows": true,
+    "show_poc": true,
+    "show_value_area": true,
+    "up_color": "#26a69a",
+    "down_color": "#ef5350",
+    "value_up_color": "#00bfa5",
+    "value_down_color": "#ff1744",
+    "poc_color": "#ffeb3b",
+    "edge_color": "#2962ff"
+  },
+  "inputs": {
+    "range": {
+      "type": "select",
+      "label": "Range",
+      "options": [
+        {
+          "value": "Visible range",
+          "label": "Visible range"
+        },
+        {
+          "value": "All loaded candles",
+          "label": "All loaded candles"
+        },
+        {
+          "value": "Last candles",
+          "label": "Last candles"
+        }
+      ],
+      "summary": true
+    },
+    "lookback": {
+      "type": "int",
+      "label": "Number of candles",
+      "min": 1,
+      "max": 1000,
+      "when": {
+        "range": [
+          "Last candles"
+        ]
+      }
+    },
+    "row_layout": {
+      "type": "select",
+      "label": "Rows layout",
+      "options": [
+        {
+          "value": "Number of rows",
+          "label": "Number of rows"
+        },
+        {
+          "value": "Price per row",
+          "label": "Price per row"
+        }
+      ]
+    },
+    "length": {
+      "type": "int",
+      "label": "Number of rows",
+      "min": 1,
+      "max": 250,
+      "summary": true,
+      "when": {
+        "row_layout": [
+          "Number of rows"
+        ]
+      }
+    },
+    "row_size": {
+      "type": "float",
+      "label": "Price per row",
+      "min": 0.01,
+      "max": 100000,
+      "step": 0.01,
+      "when": {
+        "row_layout": [
+          "Price per row"
+        ]
+      }
+    },
+    "volume_mode": {
+      "type": "select",
+      "label": "Volume",
+      "options": [
+        {
+          "value": "Total",
+          "label": "Total"
+        },
+        {
+          "value": "Up/Down",
+          "label": "Up/Down"
+        },
+        {
+          "value": "Delta",
+          "label": "Delta"
+        }
+      ]
+    },
+    "value_area": {
+      "type": "float",
+      "label": "Value area volume %",
+      "min": 0,
+      "max": 100,
+      "step": 1
+    },
+    "width": {
+      "type": "float",
+      "label": "Width (% of chart)",
+      "min": 1,
+      "max": 100,
+      "step": 1,
+      "group": "Display"
+    },
+    "placement": {
+      "type": "select",
+      "label": "Placement",
+      "options": [
+        {
+          "value": "Left",
+          "label": "Left"
+        },
+        {
+          "value": "Right",
+          "label": "Right"
+        }
+      ],
+      "group": "Display"
+    },
+    "show_rows": {
+      "type": "bool",
+      "label": "Show rows",
+      "group": "Display"
+    },
+    "show_poc": {
+      "type": "bool",
+      "label": "Show point of control",
+      "group": "Display"
+    },
+    "show_value_area": {
+      "type": "bool",
+      "label": "Show value area high and low",
+      "group": "Display"
+    },
+    "up_color": {
+      "type": "color",
+      "label": "Up volume",
+      "group": "Colors"
+    },
+    "down_color": {
+      "type": "color",
+      "label": "Down volume",
+      "group": "Colors"
+    },
+    "value_up_color": {
+      "type": "color",
+      "label": "Value area up",
+      "group": "Colors"
+    },
+    "value_down_color": {
+      "type": "color",
+      "label": "Value area down",
+      "group": "Colors"
+    },
+    "poc_color": {
+      "type": "color",
+      "label": "Point of control",
+      "group": "Colors"
+    },
+    "edge_color": {
+      "type": "color",
+      "label": "Value area edges",
+      "group": "Colors"
+    }
+  }
+}
