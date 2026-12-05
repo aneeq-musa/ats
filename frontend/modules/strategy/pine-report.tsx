@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { ChartNoAxesCombined } from 'lucide-react';
 import { price, timeLabel, type Bar, type Session } from '@/lib/market';
 import { markToMarket, type Backtest } from '@/lib/research/pine-backtest';
 import EquityChart from '@/components/charts/equity-chart';
@@ -34,7 +33,7 @@ export default function PineReport({
     <section className="card pine-report" aria-labelledby="pine-report">
       <div className="cardhead">
         <h2 id="pine-report">
-          <ChartNoAxesCombined size={17} /> Backtest report
+          Backtest report
         </h2>
         {title && (
           <span className="helper">

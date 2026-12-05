@@ -40,7 +40,7 @@ The initial window starts at 09:30 Eastern time on the most recent weekday whose
 
 Open and close prices follow event order. Volume is summed. Empty intervals remain gaps. The table marks partial aggregates with an asterisk. Two-second candles use all returned trade prints, while vendor minute bars follow the vendor’s eligibility rules. The server reads signed exports of up to 5,000 trades per page and retains the vendor continuation token. A 12-page request bound marks truncated tick results as partial. Price change compares the last close with the first open in the displayed window. All charts display historical observations. Live IEX streaming remains available separately from the Python service.
 
-Expand source details for the feed, original fetch time, quality grade, and fallback attribution. The chart surfaces coverage and backend warnings. Instrument context loads the latest available company headlines, related stories, and fundamentals on demand. Each section retains its own sources and coverage. Pine and visual rules evaluate the selected research window. Candles loaded by scrolling add chart context.
+Expand source details for the feed, original fetch time, quality grade, and fallback attribution. The chart surfaces coverage and backend warnings. Company context loads the latest available company headlines, related stories, and fundamentals with the page. Each section retains its own sources and coverage. Pine and visual rules evaluate the selected research window. Candles loaded by scrolling add chart context.
 
 ## Pine scripts and indicators
 

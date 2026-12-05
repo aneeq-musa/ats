@@ -167,7 +167,7 @@ export default function IndicatorSettings({
         <div className="dialog-head">
           <h2 id={`${id}-title`}>{study.name}</h2>
           <button type="button" className="iconicon" aria-label="Close indicator settings" onClick={() => dialog.current?.close()}>
-            <X size={17} />
+            <X />
           </button>
         </div>
         <div className="indicator-tabs" role="tablist" aria-label="Indicator settings">
@@ -261,19 +261,27 @@ export default function IndicatorSettings({
           {tab === 'Visibility' && (
             <fieldset className="indicator-timeframes">
               <legend>Show on timeframes</legend>
-              {intervals.map((interval) => (
-                <label className="indicator-check" key={interval}>
-                  <input type="checkbox" checked={selected.includes(interval)}
-                    onChange={(event) => {
-                      const enabled = event.currentTarget.checked;
-                      setDraft((current) => ({
-                        ...current,
-                        intervals: intervals.filter((item) => item === interval ? enabled : selected.includes(item)),
-                      }));
-                    }} />
-                  {interval}
-                </label>
-              ))}
+              <div className="indicator-timeframe-grid">
+                {intervals.map((interval) => (
+                  <label className="indicator-check" key={interval}>
+                    <input type="checkbox" checked={selected.includes(interval)}
+                      onChange={(event) => {
+                        const enabled = event.currentTarget.checked;
+                        setDraft((current) => ({
+                          ...current,
+                          intervals: intervals.filter((item) => item === interval ? enabled : selected.includes(item)),
+                        }));
+                      }} />
+                    {interval === '1d' ? '1D' : interval === '1w' ? '1W' : interval}
+                  </label>
+                ))}
+              </div>
+              <div className="indicator-bulk">
+                <button type="button" className="textlink"
+                  onClick={() => setDraft((current) => ({ ...current, intervals: [...intervals] }))}>Select all</button>
+                <button type="button" className="textlink"
+                  onClick={() => setDraft((current) => ({ ...current, intervals: [] }))}>Clear</button>
+              </div>
             </fieldset>
           )}
         </div>

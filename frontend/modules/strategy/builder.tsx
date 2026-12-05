@@ -122,10 +122,10 @@ export default function Builder({
     <div className="strategy-workspace">
       <div className="strategy-mode" aria-label="Strategy authoring mode">
         <button aria-pressed={mode === 'pine'} onClick={() => setMode('pine')}>
-          <Code2 size={16} /> Pine Script
+          <Code2 /> Pine Script
         </button>
         <button aria-pressed={mode === 'rules'} onClick={() => setMode('rules')}>
-          <Blocks size={16} /> Visual rules
+          <Blocks /> Visual rules
         </button>
       </div>
       {mode === 'pine' ? (

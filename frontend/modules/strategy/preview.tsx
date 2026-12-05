@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { ArrowUpRight } from 'lucide-react';
 import { price, sessionQuery, timeLabel, type Session } from '@/lib/market';
 import type { Example } from '@/lib/research/rules';
 const states = ['Passed', 'Failed', 'Insufficient data'] as const;
@@ -35,7 +36,7 @@ export default function Preview({ examples, session }: { examples: Example[]; se
                   rel="noopener"
                   href={'/?' + sessionQuery(session) + '&candle=' + e.t}
                 >
-                  Locate on chart ↗
+                  Locate on chart <ArrowUpRight />
                 </a>
               </div>
               <p>{e.reason}</p>

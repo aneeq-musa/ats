@@ -1,12 +1,13 @@
 'use client';
 import { useMemo } from 'react';
-import { ChartCandlestick, Waves } from 'lucide-react';
+import { Waves } from 'lucide-react';
 import {
   price,
   type ChartData,
   type Session,
 } from '@/lib/market';
 import type { Layer, Marker, Study } from '@/lib/research/studies';
+import SourceStamp from '@/components/source-stamp';
 import MarketChart from '@/components/charts/market-chart';
 import { padLayer, type ChartPreview, type ChartTrade } from '@/components/charts/chart-data';
 import ChartTimeControls from '@/components/charts/chart-time-controls';
@@ -54,20 +55,18 @@ export default function StrategyChart({
     <section className="card strategy-chart" aria-labelledby="strategy-price-chart">
       <div className="strategy-chart-head">
         <div className="strategy-instrument">
-          <span className="iconbadge">
-            <ChartCandlestick size={18} />
-          </span>
-          <div>
+          <div className="asset-title">
             <h2 id="strategy-price-chart">{session.symbol}</h2>
-            <small>
-              {data.name !== session.symbol ? data.name : data.exchange || 'Historical prices'}
-            </small>
           </div>
+          <p>{data.name !== session.symbol ? data.name : data.exchange || 'Historical prices'}</p>
+          <SourceStamp data={data} />
         </div>
         {last && (
-          <div className="strategy-quote">
+          <div className="quote strategy-quote">
             <strong>{price(last.close)}</strong>
-            <small>{data.currency || 'Last close'}</small>
+            <small>
+              <span>Last close{data.currency && ` · ${data.currency}`}</span>
+            </small>
           </div>
         )}
       </div>
@@ -103,7 +102,7 @@ export default function StrategyChart({
         />
       ) : (
         <div className="empty strategy-empty">
-          <Waves size={28} />
+          <Waves />
           <h3>{data.error ? 'Market data unavailable' : 'No historical candles'}</h3>
           <p>
             {data.error ||
@@ -117,9 +116,7 @@ export default function StrategyChart({
         </div>
       )}
       <div className="strategy-chart-foot">
-        <span>
-          {total.toLocaleString()} candles · {initial.status.toLowerCase()} coverage
-        </span>
+        <span>{total.toLocaleString()} candles in the requested window</span>
         {(!!markers?.length || !!trades?.length) && (
           <span className="pine-marker-key">
             <i className="pos">▲</i> Buy <i className="neg">▼</i> Short <i>●</i> Exit

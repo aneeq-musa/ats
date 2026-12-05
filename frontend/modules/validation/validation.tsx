@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 import { dateLabel, sessionQuery, zone, type ChartData, type Session } from '@/lib/market';
 import { useLibrary } from '@/lib/research/library';
 import { evaluate, describeRules, walkthrough, type Version } from '@/lib/research/rules';
@@ -164,7 +165,7 @@ function Run({ version: v, builderEnabled }: { version: Version; builderEnabled:
               </p>
               {builderEnabled && (
                 <Link className="textlink" href={walkthrough}>
-                  Use the historical SPY example →
+                  Use the historical SPY example <ArrowRight />
                 </Link>
               )}
             </>
