@@ -2,6 +2,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import type { ChartPreview, ChartTrade } from '@/components/charts/chart-data';
 import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 import { dateLabel, isCalendar, sessionQuery, type ChartData, type Session } from '@/lib/market';
 import {
   evaluate,
@@ -105,7 +106,7 @@ export default function RulesBuilder({
           </small>
         </div>
         <Link prefetch={false} className="textlink" href={walkthrough}>
-          Try the SPY dip-bounce example →
+          Try the SPY dip-bounce example <ArrowRight />
         </Link>
       </div>
       {renderChart(trades, previews)}
@@ -187,7 +188,7 @@ export default function RulesBuilder({
               </button>
               {savedVersion && validationEnabled && (
                 <Link className="button" prefetch={false} href={validationLink(savedVersion)}>
-                  Test this version →
+                  Test this version <ArrowRight />
                 </Link>
               )}
             </div>
@@ -231,7 +232,7 @@ export default function RulesBuilder({
               </p>
             ))}
             <Link prefetch={false} className="textlink" href={'/?' + sessionQuery(session)}>
-              Inspect these candles on the chart →
+              Inspect these candles on the chart <ArrowRight />
             </Link>
           </div>
         </section>
@@ -271,7 +272,7 @@ export default function RulesBuilder({
                 </button>
                 {validationEnabled && (
                   <Link prefetch={false} className="button" href={validationLink(v)}>
-                    Test version →
+                    Test version <ArrowRight />
                   </Link>
                 )}
               </div>

@@ -4,13 +4,13 @@ import os
 import secrets
 from pathlib import Path
 
-root = Path(__file__).resolve().parents[1]
+backend = Path(__file__).resolve().parents[1]
+root = backend.parent
 env = root / ".env"
 if not env.exists():
-    source = root / "phase0/.env"
-    env.write_bytes(
-        source.read_bytes() if source.exists() else (root / ".env.example").read_bytes()
-    )
+    # Reuse keys from an earlier phase 0 setup, wherever that checkout kept them.
+    candidates = [backend / "phase0/.env", root / "phase0/.env", root / ".env.example"]
+    env.write_bytes(next(path for path in candidates if path.exists()).read_bytes())
 text = env.read_text()
 if not any(
     line.startswith("ATS_API_KEY=") and line.split("=", 1)[1].strip() for line in text.splitlines()

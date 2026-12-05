@@ -51,7 +51,7 @@ docker compose up --build -d
 docker compose exec -T app ats get_overview '{"instrument":"Apple"}'
 ```
 
-Use the absolute-path `docker compose exec -T app python -m atsdata.tools.mcp_server` configuration in [README.md](README.md) to connect Claude Desktop. It needs no vendor key in Claude's JSON. Restart Claude and repeat Apple, SPCX and FB/META while checking sources. Owner confirmation in the actual Claude app is still outstanding.
+Use the absolute-path `docker compose exec -T app python -m atsdata.tools.mcp_server` configuration in [README.md](../../../README.md) to connect Claude Desktop. It needs no vendor key in Claude's JSON. Restart Claude and repeat Apple, SPCX and FB/META while checking sources. Owner confirmation in the actual Claude app is still outstanding.
 
 ## Everything still unverified or limited
 
@@ -68,7 +68,7 @@ Use the absolute-path `docker compose exec -T app python -m atsdata.tools.mcp_se
 11. Off-host backup/WAL copies, retention/pruning policy, alert delivery and external monitoring dashboard rendering are not configured or proven. Local PITR and manifest restore pass. No hosting/storage vendor was added.
 12. Production-scale tick history, professional data rights, paid consolidated live feeds and all Phase 6 provider choices remain out of this build.
 
-See [docs/RUNBOOK.md](docs/RUNBOOK.md) for recovery, maintenance, quotas and operational actions, and [BUILD_LOG.md](BUILD_LOG.md) for the phase-by-phase evidence trail.
+See [RUNBOOK.md](../RUNBOOK.md) for recovery, maintenance, quotas and operational actions, and [BUILD_LOG.md](BUILD_LOG.md) for the phase-by-phase evidence trail.
 
 ## Claude Desktop follow-up
 

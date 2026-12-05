@@ -23,13 +23,23 @@ from atsdata.stores.postgres.queue import PostgresQueue
 from atsdata.stores.postgres.records import Records
 
 
+def repository_root():
+    """Where `.env` and `data/` live: beside docker-compose.yml, one level above backend/."""
+    here = Path.cwd()
+    return here.parent if (here.parent / "docker-compose.yml").exists() else here
+
+
 def load_environment():
-    path = Path(".env")
+    root = repository_root()
+    path = root / ".env"
     if path.exists():
         for line in path.read_text().splitlines():
             if line.strip() and not line.lstrip().startswith("#") and "=" in line:
                 key, value = line.split("=", 1)
                 os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
+    if root != Path.cwd():
+        # Run from backend/: keep using the repository's data folder, not one inside backend/.
+        os.environ["PARQUET_ROOT"] = str(root / os.environ.get("PARQUET_ROOT", "data/parquet"))
 
 
 def create_service(priority=1):

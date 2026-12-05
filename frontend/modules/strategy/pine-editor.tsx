@@ -35,7 +35,7 @@ export default function PineEditor({
     <section className="card pine-editor" aria-labelledby="pine-editor">
       <div className="cardhead">
         <h2 id="pine-editor">
-          <Code2 size={17} /> Pine editor
+          Pine editor
         </h2>
         <button className="textlink" onClick={() => load('')}>
           Load example
@@ -91,10 +91,10 @@ export default function PineEditor({
       </div>
       <div className="pine-actions">
         <button className="primary" onClick={run} disabled={!source.trim()}>
-          <Play size={15} /> Run on chart
+          <Play /> Run on chart
         </button>
         <button className="button" onClick={save} disabled={!title || dirty || !!error}>
-          <Save size={15} /> Save script
+          <Save /> Save script
         </button>
       </div>
       <div className="pine-editor-status" aria-live="polite">
@@ -111,7 +111,7 @@ export default function PineEditor({
               onClick={clear}
               aria-label="Remove Pine script from chart"
             >
-              <X size={14} />
+              <X />
             </button>
           </div>
         )}

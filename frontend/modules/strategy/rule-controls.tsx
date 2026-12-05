@@ -1,3 +1,4 @@
+import { X } from 'lucide-react';
 import {
   defaultCondition,
   entryModes,
@@ -55,10 +56,11 @@ export function Conditions({ rules, change }: Props) {
           {conditions.length > 1 && (
             <button
               type="button"
+              className="iconicon"
               aria-label={'Remove condition ' + (i + 1)}
               onClick={() => change({ ...rules, conditions: conditions.filter((_, k) => k !== i) })}
             >
-              ×
+              <X />
             </button>
           )}
         </div>

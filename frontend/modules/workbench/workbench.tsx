@@ -10,10 +10,9 @@ import {
 } from '@/lib/market';
 import { useState } from 'react';
 import {
-  ArrowDownLeft,
+  ArrowDownRight,
+  ArrowRight,
   ArrowUpRight,
-  ChartCandlestick,
-  ChartNoAxesCombined,
   Expand,
   Minimize,
   RefreshCw,
@@ -21,6 +20,8 @@ import {
 } from 'lucide-react';
 import { price, type Session, type ChartData } from '@/lib/market';
 import { initialVisibleBars, visibleView, type ChartView } from '@/components/charts/viewport';
+import SourceStamp from '@/components/source-stamp';
+import DataSource from './data-source';
 import WindowSummary from './window-summary';
 import BarExplorer from './bar-explorer';
 import ContextPanel from './context-panel';
@@ -52,8 +53,8 @@ export default function Workbench({
 }: Props) {
   const candle = useSearchParams().get('candle');
   const markedTime = candle === null ? undefined : Number(candle);
-  const [line, setLine] = useState(false),
-    [large, setLarge] = useState(false);
+  const [large, setLarge] = useState(false),
+    [dock, setDock] = useState<HTMLDivElement | null>(null);
   const { data: d, history } = useChartHistory(initial, s, historyMetadata);
   const { active, layers, errors, toggle, setStudies, settings } = useStudies(catalog, d.bars, s.interval, s.symbol);
   const [viewState, setView] = useState<ChartView | null>(null);
@@ -75,60 +76,52 @@ export default function Workbench({
       update({ interval: '1m', from: undefined, date: dayKey(bar.t), span: 'day', time: '09:30' });
   }
   const change = last ? last.close - first.open : 0;
+  const docked = !large && d.bars.length > 0;
   const exchanges: Record<string, string> = { XNAS: 'Nasdaq', XNYS: 'NYSE', ARCX: 'NYSE Arca' };
   return (
     <>
-      <div className={'workgrid' + (large ? ' expanded' : '')}>
-        <section className="card chartcard">
-          <div className="cardhead">
-            <h2>
-              <span className="iconbadge">
-                <ChartCandlestick size={17} />
-              </span>
-              Price chart
-            </h2>
-            <div className="chartstyle" aria-label="Chart style">
-              <button
-                className={!line ? 'on' : ''}
-                aria-pressed={!line}
-                onClick={() => setLine(false)}
-              >
-                <ChartCandlestick size={14} />
-                Candles
-              </button>
-              <button
-                className={line ? 'on' : ''}
-                aria-pressed={line}
-                onClick={() => setLine(true)}
-              >
-                <ChartNoAxesCombined size={14} />
-                Line
-              </button>
+      <section className="card instrument">
+        <div className="instrumenthead">
+          <div>
+            <div className="asset-title">
+              <h2>{d.name || s.symbol}</h2>
+              <span className="ticker">{s.symbol}</span>
             </div>
+            <p>
+              {[exchanges[d.exchange] || d.exchange, d.currency, 'Historical · Raw prices']
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+            <SourceStamp data={d} />
           </div>
-          <div className="instrumenthead">
-            <div>
-              <div className="asset-title">
-                <h3>{d.name || s.symbol}</h3>
-                <span className="ticker">{s.symbol}</span>
-              </div>
-              <p>
-                {[exchanges[d.exchange] || d.exchange, d.currency, 'Historical · Raw prices']
-                  .filter(Boolean)
-                  .join('  ·  ')}
-              </p>
-            </div>
-            <div className="quote">
-              <strong>{last ? price(last.close) : '—'}</strong>
-              {last && (
-                <small className={change >= 0 ? 'pos' : 'neg'}>
-                  {change >= 0 ? <ArrowUpRight size={13} /> : <ArrowDownLeft size={13} />}
-                  {change >= 0 ? '+' : ''}
-                  {price(change)} ({((change / first.open) * 100).toFixed(2)}%) <i>in window</i>
-                </small>
-              )}
-            </div>
+          <div className="quote">
+            <strong>{last ? price(last.close) : '—'}</strong>
+            {last && (
+              <small className={change >= 0 ? 'pos' : 'neg'}>
+                {change >= 0 ? <ArrowUpRight /> : <ArrowDownRight />}
+                {change >= 0 ? '+' : ''}
+                {price(change)} ({((change / first.open) * 100).toFixed(2)}%) <span>in window</span>
+              </small>
+            )}
           </div>
+          {builderEnabled && (
+            <Link
+              prefetch={false}
+              className="primary strategylink"
+              title="Check entry and exit rules against an intraday research window"
+              href={
+                '/strategy?' +
+                sessionQuery(strategySession(s, last ? dayKey(last.endT ?? last.t) : s.date))
+              }
+            >
+              Build a strategy <ArrowRight />
+            </Link>
+          )}
+        </div>
+        <WindowSummary data={{ ...d, bars }} interval={s.interval} />
+      </section>
+      <div className={'workgrid' + (docked ? '' : ' expanded')}>
+        <section className="card chartcard workbench-chart" aria-label="Price chart">
           <div className="charttools">
             <ChartTimeControls session={s} update={update} />
             <div className="chartactions">
@@ -139,7 +132,7 @@ export default function Workbench({
                 className="iconicon"
                 onClick={refresh}
               >
-                <RefreshCw size={15} />
+                <RefreshCw />
               </button>
               <button
                 className="iconicon"
@@ -147,7 +140,7 @@ export default function Workbench({
                 aria-label={large ? 'Restore chart size' : 'Expand chart'}
                 onClick={() => setLarge(!large)}
               >
-                {large ? <Minimize size={15} /> : <Expand size={15} />}
+                {large ? <Minimize /> : <Expand />}
               </button>
             </div>
           </div>
@@ -157,17 +150,17 @@ export default function Workbench({
               symbol={s.symbol}
               bars={d.bars}
               interval={s.interval}
-              line={line}
               expanded={large}
               layers={layers}
               markedTime={markedTime}
               history={history}
               onVisibleChange={visibleWindow}
               onDrill={isCalendar(s.interval) ? drill : undefined}
+              dataWindowSlot={docked ? dock : undefined}
             />
           ) : (
             <div className="empty">
-              <Waves size={30} />
+              <Waves />
               <h3>
                 {d.error
                   ? 'Market data unavailable'
@@ -191,7 +184,11 @@ export default function Workbench({
             </div>
           )}
         </section>
-        <WindowSummary data={{ ...d, bars }} interval={s.interval} />
+        {docked && (
+          <aside className="datarail" aria-label="Selected candle">
+            <div ref={setDock} className="card" />
+          </aside>
+        )}
       </div>
       {d.warnings.length > 0 && (
         <div className="notice" role="status">
@@ -200,26 +197,11 @@ export default function Workbench({
           ))}
         </div>
       )}
-      {builderEnabled && (
-        <div className="next-action">
-          <div>
-            <strong>Test an idea on {s.symbol}</strong>
-            <p>Check entry and exit rules against an intraday research window.</p>
-          </div>
-          <Link
-            prefetch={false}
-            className="button"
-            href={
-              '/strategy?' +
-              sessionQuery(strategySession(s, last ? dayKey(last.endT ?? last.t) : s.date))
-            }
-          >
-            Build a strategy →
-          </Link>
-        </div>
-      )}
-      <BarExplorer key={first?.t + '-' + last?.t} session={s} bars={bars} />
-      <ContextPanel symbol={s.symbol} />
+      <div className="lowergrid">
+        <BarExplorer key={first?.t + '-' + last?.t} session={s} bars={bars} />
+        <ContextPanel key={s.symbol} symbol={s.symbol} />
+      </div>
+      <DataSource data={d} />
     </>
   );
 }

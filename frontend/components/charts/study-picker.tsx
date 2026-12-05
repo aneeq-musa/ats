@@ -159,8 +159,8 @@ export default function StudyPicker({
           dialog.current?.showModal();
         }}
       >
-        <SlidersHorizontal size={15} /> Indicators{' '}
-        {active.length > 0 && <b>{active.length}</b>} <ChevronDown size={14} />
+        <SlidersHorizontal /> Indicators{' '}
+        {active.length > 0 && <b>{active.length}</b>} <ChevronDown />
       </button>
       <dialog
         className="study-dialog"
@@ -178,16 +178,16 @@ export default function StudyPicker({
               aria-label="Close indicators"
               onClick={() => dialog.current?.close()}
             >
-              <X size={17} />
+              <X />
             </button>
           </div>
           <label className="study-search">
-            <Search size={16} />
+            <Search />
             <input
               autoFocus
               type="search"
               aria-label="Search indicators"
-              placeholder="Search name or abbreviation"
+              placeholder="Search"
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
             />
@@ -267,10 +267,10 @@ export function StudyChips({
             >
               <i style={{ background: study.color }} /> {study.short}
               {summary && ` ${summary}`}
-              <Settings2 size={13} aria-hidden="true" />
+              <Settings2 aria-hidden="true" />
             </button>
             <button type="button" onClick={() => toggle(study.id)} aria-label={`Remove ${study.name}`}>
-              <X size={12} aria-hidden="true" />
+              <X aria-hidden="true" />
             </button>
           </span>
         );
