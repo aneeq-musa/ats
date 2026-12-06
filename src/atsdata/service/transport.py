@@ -3,10 +3,26 @@
 import os
 import random
 import time
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 
 import requests
 
 from atsdata.domain.models import MalformedResponse, ProviderUnavailable, RateLimited, Unauthorized
+
+
+def retry_delay(value, fallback):
+    """Accept standard numeric and HTTP-date Retry-After values."""
+    try:
+        return max(0.0, float(value))
+    except (TypeError, ValueError):
+        try:
+            when = parsedate_to_datetime(value)
+            if when.tzinfo is None:
+                when = when.replace(tzinfo=UTC)
+            return max(0.0, (when - datetime.now(UTC)).total_seconds())
+        except (TypeError, ValueError, OverflowError):
+            return float(fallback)
 
 
 class Transport:
@@ -59,7 +75,7 @@ class Transport:
             if response.status_code in (401, 403):
                 raise Unauthorized()
             if response.status_code == 429:
-                delay = float(response.headers.get("Retry-After", 2**attempt))
+                delay = retry_delay(response.headers.get("Retry-After"), 2**attempt)
                 self.control.failure(provider, delay)
                 if attempt == 2:
                     raise RateLimited(delay)

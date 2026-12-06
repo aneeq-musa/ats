@@ -29,7 +29,10 @@ class ParquetStore:
         empty_reason=None,
         volatile_until=None,
         status="COMPLETE",
+        coverage_windows=None,
     ):
+        if provider != key.provider_id:
+            raise ValueError("BAR_PROVIDER_MISMATCH")
         good: list[Bar] = []
         bad: list[tuple[Bar, str]] = []
         seen = set()
@@ -39,6 +42,7 @@ class ParquetStore:
                 b.feed.value != key.feed
                 or b.instrument_id != key.instrument_id
                 or b.timeframe != key.timeframe
+                or b.source != provider
             ):
                 reason = "CONTRACT_MISMATCH"
             if b.ts in seen:
@@ -108,22 +112,22 @@ class ParquetStore:
                         checksum,
                     ),
                 )
-            Ledger.record(
-                c,
-                key,
-                window,
-                "EMPTY_CONFIRMED" if empty_reason and status != "PARTIAL" else status,
-                provider,
-                len(good),
-                now,
-                empty_reason,
-                volatile_until,
-                revision=revision,
-            )
+            if coverage_windows is None:
+                Ledger.record(
+                    c, key, window,
+                    "EMPTY_CONFIRMED" if empty_reason and status != "PARTIAL" else status,
+                    provider, len(good), now, empty_reason, volatile_until, revision=revision,
+                )
+            else:
+                for covered in coverage_windows:
+                    count = sum(covered.start <= b.ts < covered.end for b in good)
+                    Ledger.record(c, key, covered, 'COMPLETE' if count and not bad else 'PARTIAL',
+                                  provider, count, now, None if count else 'UNEXPLAINED',
+                                  volatile_until, revision=revision)
             if good and all(b.source_kind == "LIVE_AGG" for b in good):
                 c.execute(
-                    "UPDATE data_coverage SET quality_grade='UNVERIFIED' WHERE instrument_id=%s AND dataset='bars' AND timeframe=%s AND feed=%s AND covered=tstzrange(%s,%s,'[)')",
-                    (key.instrument_id, key.timeframe, key.feed, window.start, window.end),
+                    "UPDATE data_coverage SET quality_grade='UNVERIFIED' WHERE instrument_id=%s AND dataset='bars' AND timeframe=%s AND feed=%s AND provider_id=%s AND covered=tstzrange(%s,%s,'[)')",
+                    (key.instrument_id, key.timeframe, key.feed, key.provider_id, window.start, window.end),
                 )
         return len(good)
 
@@ -142,8 +146,8 @@ class ParquetStore:
                 """SELECT * EXCLUDE(rank) FROM (
               SELECT *,row_number() OVER(PARTITION BY ts ORDER BY (source_kind='HISTORICAL') DESC,revision DESC,ingested_at DESC) AS rank
               FROM read_parquet(?,hive_partitioning=false,union_by_name=true)
-              WHERE ts>=? AND ts<? AND ingested_at<=?) WHERE rank=1 ORDER BY ts""",
-                (paths, start, end, as_of or datetime.max.replace(tzinfo=UTC)),
+              WHERE ts>=? AND ts<? AND ingested_at<=? AND source=?) WHERE rank=1 ORDER BY ts""",
+                (paths, start, end, as_of or datetime.max.replace(tzinfo=UTC), key.provider_id),
             ).to_arrow_table()
         assert result is not None
         return [Bar.model_validate(r) for r in result.to_pylist()]

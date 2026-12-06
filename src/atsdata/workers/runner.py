@@ -1,5 +1,6 @@
 import os
 import time
+import threading
 from concurrent.futures import ProcessPoolExecutor
 from datetime import date
 
@@ -48,6 +49,19 @@ def _handle(service, job):
         from atsdata.workers.content import ingest
 
         ingest(service, p["instrument"], p["dataset"], p.get("start"), p.get("end"))
+    elif job["kind"] == "asset_reference":
+        from atsdata.workers.asset_reference import refresh_asset_reference
+
+        refresh_asset_reference(service, p['instrument'])
+    elif job["kind"] == "extended_backfill":
+        from atsdata.workers.extended_backfill import run
+        service.queue.set_progress(job['id'],run(service,p))
+    elif job["kind"] == "sip_recovery":
+        from atsdata.workers.sip_recovery import run
+        service.queue.set_progress(job['id'],run(service,p['instrument']))
+    elif job["kind"] == "schedule_sip_recovery":
+        for sid in p['symbols']:
+            service.queue.enqueue('sip_recovery',1,'sip-recovery:'+sid,{'instrument':sid})
     elif job["kind"] == "reconcile":
         from atsdata.planner.windows import parse_time
         from atsdata.realtime.reconciler import reconcile
@@ -84,6 +98,15 @@ def run_pool(priorities):
         if not job:
             time.sleep(0.25)
             continue
+        heartbeat_stop=threading.Event()
+        def heartbeat():
+            while not heartbeat_stop.wait(60):
+                try:
+                    service.queue.heartbeat(job['id'],worker)
+                except Exception:
+                    pass  # A failed heartbeat is observable via the job's stale lock.
+        heartbeat_thread=threading.Thread(target=heartbeat,daemon=True)
+        heartbeat_thread.start()
         try:
             handle(service, job)
             service.queue.finish(job["id"])
@@ -98,15 +121,18 @@ def run_pool(priorities):
             )
         except Exception as e:
             # Never persist exception messages: HTTP exceptions may contain credential URLs.
-            from atsdata.domain.models import ProviderError, ProviderUnavailable, RateLimited
+            from atsdata.domain.models import ProviderError, ProviderUnavailable, QuotaExhausted, RateLimited
 
             transient = isinstance(e, (RateLimited, ProviderUnavailable, OSError, TimeoutError))
-            service.queue.fail(
-                job["id"],
-                e.code if isinstance(e, ProviderError) else type(e).__name__,
-                min(2 ** job["attempts"], 60),
-                terminal=not transient,
-            )
+            if isinstance(e, QuotaExhausted):
+                service.queue.defer_quota(job['id'])
+            else:
+                service.queue.fail(
+                    job["id"],
+                    e.code if isinstance(e, ProviderError) else type(e).__name__,
+                    min(2 ** job["attempts"], 60),
+                    terminal=not transient,
+                )
             import logging
 
             logging.getLogger(__name__).warning(
@@ -117,6 +143,8 @@ def run_pool(priorities):
                     "request_id": job["payload"].get("_context", {}).get("request_id"),
                 },
             )
+        finally:
+            heartbeat_stop.set()
 
 
 def main():

@@ -10,6 +10,7 @@ from atsdata.providers.sec_edgar import Edgar
 def ingest(service, instrument, dataset, start=None, end=None):
     i, _ = service.instrument(instrument)
     from atsdata.planner.windows import parse_time
+    from atsdata.service.provider_identity import provider_identifier
 
     start = parse_time(start, i["timezone"]) if start else datetime.now(UTC) - timedelta(days=7)
     end = parse_time(end, i["timezone"]) if end else datetime.now(UTC) - timedelta(minutes=20)
@@ -19,8 +20,9 @@ def ingest(service, instrument, dataset, start=None, end=None):
         edgar = Edgar(
             service.transport, yaml.safe_load(Path("config/concepts.yaml").read_text())["concepts"]
         )
-        if i.get("cik"):
-            facts, filings, unjoined, unmapped = edgar.fundamentals(i["cik"])
+        cik = provider_identifier(service, i, "sec_edgar", "CIK")
+        if cik:
+            facts, filings, unjoined, unmapped = edgar.fundamentals(cik)
             service.records.save(i["instrument_id"], "fundamentals", "sec_edgar", facts)
             service.records.save(
                 i["instrument_id"], "earnings", "sec_edgar", edgar.earnings(filings)
@@ -66,15 +68,15 @@ def ingest(service, instrument, dataset, start=None, end=None):
                 i["instrument_id"],
                 "earnings",
                 "finnhub",
-                Finnhub(service.transport).earnings(i["ticker"], start, end + timedelta(days=30)),
+                Finnhub(service.transport).earnings(provider_identifier(service, i, "finnhub"), start, end + timedelta(days=30)),
             )
     if dataset in ("news", "sentiment"):
         if dataset == "news":
             for adapter in (AlpacaNews(service.transport), Finnhub(service.transport)):
                 service.records.save(
-                    i["instrument_id"], "news", adapter.id, adapter.news(i["ticker"], start, end)
+                    i["instrument_id"], "news", adapter.id, adapter.news(provider_identifier(service, i, adapter.id), start, end)
                 )
-        news, scores = Marketaux(service.transport).fetch(i["ticker"], start, end)
+        news, scores = Marketaux(service.transport).fetch(provider_identifier(service, i, "marketaux"), start, end)
         service.records.save(i["instrument_id"], "news", "marketaux", news)
         service.records.save(i["instrument_id"], "sentiment", "marketaux", scores)
 
@@ -99,7 +101,6 @@ def ingest(service, instrument, dataset, start=None, end=None):
 def refresh(service, kind, symbols):
     now = datetime.now(UTC)
     for symbol in symbols:
-        service.enrich(symbol, auto_hydrate=False)
         i, _ = service.instrument(symbol)
         if not i:
             continue
@@ -135,7 +136,9 @@ def refresh(service, kind, symbols):
                 for s in service.calendar.sessions((now - timedelta(days=7)).date(), now.date())
                 if s.end < now - timedelta(minutes=20)
             ]
-            if closed:
+            has_iex = any(row['feed']=='IEX' and row['timeframe']=='1m'
+                          for row in service.store.oldest_bars(i['instrument_id']))
+            if closed and has_iex:
                 session = closed[-1]
                 service.queue.enqueue(
                     "reconcile",
@@ -156,4 +159,5 @@ def refresh(service, kind, symbols):
                     {"instrument": i["instrument_id"], "dataset": "fundamentals"},
                 )
         elif kind == "refresh_reference":
-            service.enrich(symbol)
+            from atsdata.workers.asset_reference import refresh_asset_reference
+            refresh_asset_reference(service,i['instrument_id'])

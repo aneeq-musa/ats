@@ -8,10 +8,10 @@ from atsdata.stores.postgres.db import connect
 
 
 def key_values(key: CoverageKey):
-    return (key.instrument_id, key.dataset, key.timeframe, key.adjustment, key.feed)
+    return (key.instrument_id, key.dataset, key.timeframe, key.adjustment, key.feed, key.provider_id)
 
 
-KEY_WHERE = "instrument_id=%s AND dataset=%s AND timeframe=%s AND adjustment=%s AND feed=%s"
+KEY_WHERE = "instrument_id=%s AND dataset=%s AND timeframe=%s AND adjustment=%s AND feed=%s AND provider_id=%s"
 
 
 class Ledger:
@@ -45,6 +45,8 @@ class Ledger:
         volatile_until=None,
         revision=1,
     ):
+        if key.provider_id != provider:
+            raise ValueError("COVERAGE_PROVIDER_MISMATCH")
         # Serialized callers replace only intersecting coverage, preserving both outside fragments.
         old = c.execute(
             f"SELECT * FROM data_coverage WHERE {KEY_WHERE} AND covered && tstzrange(%s,%s,'[)') FOR UPDATE",
@@ -58,14 +60,13 @@ class Ledger:
             ]:
                 if lo < hi:
                     c.execute(
-                        """INSERT INTO data_coverage(instrument_id,dataset,timeframe,adjustment,feed,covered,status,provider_id,row_count,fetched_at,empty_reason,quality_grade,volatile_until,revision,note)
-                      VALUES(%s,%s,%s,%s,%s,tstzrange(%s,%s,'[)'),%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                        """INSERT INTO data_coverage(instrument_id,dataset,timeframe,adjustment,feed,provider_id,covered,status,row_count,fetched_at,empty_reason,quality_grade,volatile_until,revision,note)
+                      VALUES(%s,%s,%s,%s,%s,%s,tstzrange(%s,%s,'[)'),%s,%s,%s,%s,%s,%s,%s,%s)""",
                         (
                             *key_values(key),
                             lo,
                             hi,
                             row["status"],
-                            row["provider_id"],
                             Ledger.count_rows(c, key, lo, hi)
                             if key.dataset == "bars"
                             else row["row_count"],
@@ -78,14 +79,13 @@ class Ledger:
                         ),
                     )
         c.execute(
-            """INSERT INTO data_coverage(instrument_id,dataset,timeframe,adjustment,feed,covered,status,provider_id,row_count,fetched_at,empty_reason,quality_grade,volatile_until,revision)
-          VALUES(%s,%s,%s,%s,%s,tstzrange(%s,%s,'[)'),%s,%s,%s,%s,%s,'SINGLE_SOURCE',%s,%s)""",
+            """INSERT INTO data_coverage(instrument_id,dataset,timeframe,adjustment,feed,provider_id,covered,status,row_count,fetched_at,empty_reason,quality_grade,volatile_until,revision)
+          VALUES(%s,%s,%s,%s,%s,%s,tstzrange(%s,%s,'[)'),%s,%s,%s,%s,'SINGLE_SOURCE',%s,%s)""",
             (
                 *key_values(key),
                 window.start,
                 window.end,
                 status,
-                provider,
                 row_count,
                 fetched_at or datetime.now(UTC),
                 empty_reason,
@@ -114,8 +114,8 @@ class Ledger:
             return 0
         with duckdb.connect() as query:
             result = query.execute(
-                "SELECT count(DISTINCT ts) FROM read_parquet(?,hive_partitioning=false,union_by_name=true) WHERE ts>=? AND ts<?",
-                (paths, start, end),
+                "SELECT count(DISTINCT ts) FROM read_parquet(?,hive_partitioning=false,union_by_name=true) WHERE ts>=? AND ts<? AND source=?",
+                (paths, start, end, key.provider_id),
             ).fetchone()
             assert result is not None
             return result[0]

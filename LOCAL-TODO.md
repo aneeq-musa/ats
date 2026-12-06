@@ -2,6 +2,15 @@
 
 This is a working note tracked on the data-validation branch. Before changing code or configuration, use an appropriate Git branch. Never commit `.env` or credentials.
 
+## Planned datacenter ticker management
+
+- [ ] Make the datacenter the administrative entry point for adding and removing tickers and managing OHLCV history; other ATS components should use approved instruments. Define safe removal and data-retention behavior before implementation.
+- [ ] On initial discovery, query SEC EDGAR and FMP, present the returned identity and profile information for administrator confirmation, and add the instrument only after confirmation. Handle unavailable, missing, conflicting, or ambiguous results explicitly; an issuer CIK alone does not prove a specific listing or share class.
+- [ ] Use FMP at initial discovery and reuse the stored profile for routine requests. Plan periodic and manual refresh with visible last-success and error status; choose the refresh interval with the other changes rather than continuously querying.
+- [ ] Provide a historical-data management pane with default jobs for three years of 1-minute bars and all available 1-day history. Show the selected provider, feed, effective availability, progress, errors and coverage limitations before and after submission; allow administrator review before starting downloads.
+- [ ] Reconcile provider-specific instrument mappings with the approved identity and prevent ticker entry in other components from silently adding an instrument.
+- [ ] Extend the first-phase per-ID delete to remove that ID's associated OHLCV files, news, fundamentals and other owned data before deleting the instrument. Coordinate maintenance, scheduled-universe removal, shared identities and jobs, safe file handling and recovery, and test against an isolated database and file store. The current delete intentionally blocks any such references.
+
 ## News source investigation
 
 - [ ] Evaluate [The Fly MCP](https://mcp.thefly.com/) for ATS news. Verify free-account news entitlement, coverage, delay, quotas, permitted dashboard use and whether it can provide NVDA and the configured watchlist. Do not assume free access provides real-time delivery.

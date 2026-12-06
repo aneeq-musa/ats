@@ -1,3 +1,4 @@
+consumer_daily_vendor_calls: 2000
 providers:
   alpaca:
     label: Alpaca

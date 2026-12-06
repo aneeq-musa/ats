@@ -26,9 +26,10 @@ def trading_windows(
         )
     if start >= end:
         return []
-    sessions = calendar.sessions(
+    intraday = timeframe != '1d' and hasattr(calendar, 'intraday_sessions')
+    sessions = (calendar.intraday_sessions if intraday else calendar.sessions)(
         start.astimezone(ZoneInfo("America/New_York")).date(),
-        end.astimezone(ZoneInfo("America/New_York")).date(),
+        end.astimezone(ZoneInfo("America/New_York")).date() + (timedelta(days=1) if intraday else timedelta()),
     )
     output = []
     for s in sessions:

@@ -9,6 +9,31 @@ CREATE TABLE IF NOT EXISTS instrument_identifier (
  UNIQUE NULLS NOT DISTINCT (instrument_id,id_type,id_value,valid_from)
 );
 CREATE INDEX IF NOT EXISTS identifier_lookup ON instrument_identifier(id_value);
+-- Explicitly reviewed aliases preserve old IDs without moving their history.
+CREATE TABLE IF NOT EXISTS instrument_identity_alias (
+ alias_id text PRIMARY KEY REFERENCES instruments(instrument_id),
+ canonical_id text NOT NULL REFERENCES instruments(instrument_id),
+ evidence text NOT NULL,
+ linked_at timestamptz NOT NULL DEFAULT now(),
+ CHECK (alias_id <> canonical_id)
+);
+-- Provider symbols are distinct from both the canonical instrument and its data feeds.
+-- Only verified mappings may be used to choose a provider-specific symbol.
+CREATE TABLE IF NOT EXISTS instrument_provider_mapping (
+ mapping_id bigserial PRIMARY KEY,
+ instrument_id text NOT NULL REFERENCES instruments(instrument_id),
+ provider_id text NOT NULL,
+ identifier_type text NOT NULL,
+ identifier_value text NOT NULL,
+ valid_from date,
+ valid_to date,
+ verification_source text NOT NULL,
+ verified_at timestamptz NOT NULL,
+ CHECK (valid_from IS NULL OR valid_to IS NULL OR valid_from < valid_to),
+ EXCLUDE USING gist (provider_id WITH =, identifier_type WITH =, identifier_value WITH =,
+   daterange(valid_from, valid_to, '[)') WITH &&) WHERE (identifier_type = 'SYMBOL')
+);
+CREATE INDEX IF NOT EXISTS provider_mapping_instrument ON instrument_provider_mapping(instrument_id,provider_id);
 CREATE TABLE IF NOT EXISTS data_coverage (
  id bigserial PRIMARY KEY, instrument_id text NOT NULL, dataset text NOT NULL,
  timeframe text NOT NULL DEFAULT '', adjustment text NOT NULL DEFAULT 'RAW',
@@ -19,8 +44,22 @@ CREATE TABLE IF NOT EXISTS data_coverage (
  verified_by text[], verified_at timestamptz, max_deviation jsonb,
  CHECK (lower_inc(covered) AND NOT upper_inc(covered) AND NOT isempty(covered)),
  EXCLUDE USING gist (instrument_id WITH =, dataset WITH =, timeframe WITH =,
-                     adjustment WITH =, feed WITH =, covered WITH &&)
+                     adjustment WITH =, feed WITH =, provider_id WITH =, covered WITH &&)
 );
+-- Upgrade the historical exclusion constraint once, preserving every row.
+DO $$
+DECLARE old_constraint text;
+BEGIN
+ SELECT conname INTO old_constraint FROM pg_constraint
+ WHERE conrelid='data_coverage'::regclass AND contype='x'
+   AND pg_get_constraintdef(oid) NOT LIKE '%provider_id WITH =%';
+ IF old_constraint IS NOT NULL THEN
+   EXECUTE format('ALTER TABLE data_coverage DROP CONSTRAINT %I', old_constraint);
+   ALTER TABLE data_coverage ADD CONSTRAINT data_coverage_provider_excl
+     EXCLUDE USING gist (instrument_id WITH =, dataset WITH =, timeframe WITH =,
+                        adjustment WITH =, feed WITH =, provider_id WITH =, covered WITH &&);
+ END IF;
+END $$;
 CREATE TABLE IF NOT EXISTS jobs (
  id bigserial PRIMARY KEY, kind text NOT NULL, priority smallint NOT NULL CHECK(priority BETWEEN 0 AND 3),
  dedupe_key text, payload jsonb NOT NULL, state text NOT NULL DEFAULT 'QUEUED',
@@ -72,6 +111,24 @@ CREATE TABLE IF NOT EXISTS live_subscriptions (
 );
 CREATE TABLE IF NOT EXISTS live_quotes (
  instrument_id text PRIMARY KEY, payload jsonb NOT NULL, updated_at timestamptz NOT NULL
+);
+CREATE TABLE IF NOT EXISTS stream_bars (
+ instrument_id text NOT NULL, feed text NOT NULL, ts timestamptz NOT NULL,
+ payload jsonb NOT NULL, received_at timestamptz NOT NULL,
+ PRIMARY KEY(instrument_id,feed,ts)
+);
+CREATE TABLE IF NOT EXISTS stream_gateway_state (
+ feed text PRIMARY KEY, connected boolean NOT NULL, updated_at timestamptz NOT NULL,
+ last_event_at timestamptz, error_code text, subscriptions integer NOT NULL DEFAULT 0,
+ dropped bigint NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS registry_repair_archive (
+ id bigserial PRIMARY KEY, repair_id text NOT NULL, entity text NOT NULL,
+ original jsonb NOT NULL, archived_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS sip_recovery_state (
+ instrument_id text PRIMARY KEY, checked_through timestamptz NOT NULL,
+ updated_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE TABLE IF NOT EXISTS tick_windows (
  cache_key text PRIMARY KEY, instrument_id text NOT NULL, dataset text NOT NULL,

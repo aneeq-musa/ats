@@ -39,7 +39,15 @@ class PostgresQueue:
 
     def finish(self, job_id: int):
         with connect() as conn:
-            conn.execute("UPDATE jobs SET state='DONE',updated_at=now() WHERE id=%s", (job_id,))
+            conn.execute("UPDATE jobs SET state='DONE',error=NULL,locked_by=NULL,locked_at=NULL,updated_at=now() WHERE id=%s", (job_id,))
+
+    def set_progress(self, job_id: int, progress: dict):
+        with connect() as conn:
+            conn.execute("UPDATE jobs SET progress=%s,updated_at=now() WHERE id=%s", (Jsonb(progress),job_id))
+
+    def heartbeat(self, job_id: int, worker: str):
+        with connect() as conn:
+            conn.execute("UPDATE jobs SET locked_at=now() WHERE id=%s AND state='RUNNING' AND locked_by=%s", (job_id,worker))
 
     def fail(self, job_id: int, code: str, delay: float = 2, terminal: bool = False):
         with connect() as conn:
@@ -48,6 +56,13 @@ class PostgresQueue:
               error=%s,run_after=now()+%s*interval '1 second',updated_at=now() WHERE id=%s""",
                 (terminal, code, delay, job_id),
             )
+
+    def defer_quota(self, job_id: int):
+        """Wait for the database accounting day to change without burning retries."""
+        with connect() as conn:
+            conn.execute("""UPDATE jobs SET state='QUEUED',error='QUOTA_EXHAUSTED',
+              attempts=GREATEST(attempts-1,0),run_after=(current_date+1)::timestamptz,
+              locked_by=NULL,locked_at=NULL,updated_at=now() WHERE id=%s""", (job_id,))
 
     def reap(self):
         with connect() as conn:
