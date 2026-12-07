@@ -46,7 +46,7 @@ DELETE_TABLES = ('bar_files', 'bar_revisions', 'data_coverage', 'dataset_fetches
 
 
 def scheduled_symbols():
-    text = (ROOT / 'config' / 'universe.yaml').read_text(encoding='utf-8')
+    text = (ROOT / 'backend' / 'config' / 'universe.yaml').read_text(encoding='utf-8')
     match = re.fullmatch(r'\s*symbols:\s*\[([A-Za-z0-9.,\-\s]*)\]\s*', text)
     if not match:
         raise ValueError('Cannot safely verify the scheduled ticker universe')
@@ -339,12 +339,12 @@ def services():
 
 
 def configured_providers():
-    text = (ROOT / "config" / "providers.yaml").read_text(encoding="utf-8").split("\nrouting:", 1)[0]
+    text = (ROOT / "backend" / "config" / "providers.yaml").read_text(encoding="utf-8").split("\nrouting:", 1)[0]
     return re.findall(r"^  ([a-zA-Z0-9_]+):\s*$", text, re.MULTILINE)
 
 
 def provider_budgets():
-    text = (ROOT / "config" / "providers.yaml").read_text(encoding="utf-8").split("\nrouting:", 1)[0]
+    text = (ROOT / "backend" / "config" / "providers.yaml").read_text(encoding="utf-8").split("\nrouting:", 1)[0]
     matches = re.split(r"(?m)^  ([a-zA-Z0-9_]+):\s*$", text)
     budgets = {}
     for index in range(1, len(matches), 2):
@@ -356,7 +356,7 @@ def provider_budgets():
 
 def provider_limits():
     """Read configured limits without requiring third-party dashboard dependencies."""
-    text = (ROOT / 'config' / 'providers.yaml').read_text(encoding='utf-8').split('\nrouting:', 1)[0]
+    text = (ROOT / 'backend' / 'config' / 'providers.yaml').read_text(encoding='utf-8').split('\nrouting:', 1)[0]
     matches = re.split(r'(?m)^  ([a-zA-Z0-9_]+):\s*$', text)
     limits = {}
     for index in range(1, len(matches), 2):
@@ -503,7 +503,7 @@ class Handler(BaseHTTPRequestHandler):
                         data["scheduled_universe"] = None
                     data["budgets"] = provider_budgets()
                     data["limits"] = provider_limits()
-                    configured = re.search(r'(?m)^consumer_daily_vendor_calls:\s*(\d+)\s*$', (ROOT / 'config' / 'providers.yaml').read_text(encoding='utf-8'))
+                    configured = re.search(r'(?m)^consumer_daily_vendor_calls:\s*(\d+)\s*$', (ROOT / 'backend' / 'config' / 'providers.yaml').read_text(encoding='utf-8'))
                     data["system_consumer_limit"] = int(configured.group(1)) if configured else 1000
                     data["local_disk"] = local_disk()
                     data["temporary_feed_test"] = temporary_feed_test()

@@ -1,5 +1,5 @@
 import {
-  CandlestickSeries, HistogramSeries, LineSeries, createChart, createSeriesMarkers,
+  CandlestickSeries, HistogramSeries, createChart, createSeriesMarkers,
   type MouseEventParams, type SeriesMarker, type Time,
 } from 'lightweight-charts';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
@@ -14,32 +14,31 @@ import {
 } from './chart-data';
 
 function createMarketChart(host: HTMLDivElement) {
-  const chart = createChart(host);
+  // autoSize must be set at creation: enabled later, the library leaves its wrapper at the
+  // first pixel size, which clips indicator panes and the expanded chart.
+  const chart = createChart(host, { autoSize: true });
   const candles = chart.addSeries(CandlestickSeries, {
     upColor: bull, downColor: bear, wickUpColor: '#fff', wickDownColor: '#fff',
     borderVisible: false,
   });
-  const line = chart.addSeries(LineSeries, { color: '#60a5fa', lineWidth: 2 });
   const volume = chart.addSeries(HistogramSeries, {
     priceScaleId: 'volume', priceFormat: { type: 'volume' },
     lastValueVisible: false, priceLineVisible: false,
   });
   volume.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
   return {
-    chart, candles, line, volume,
+    chart, candles, volume,
     candleMarkers: createSeriesMarkers(candles),
-    lineMarkers: createSeriesMarkers(line),
   };
 }
 
 export function useMarketChart({
-  bars, interval, timeZone, line, layers, markers, trades, focused, showLevels, previews,
+  bars, interval, timeZone, layers, markers, trades, focused, showLevels, previews,
   boundaries, markedTime, history, onVisibleChange, onHover, onSelect, onDrill,
 }: {
   bars: Bar[];
   interval: Interval;
   timeZone: string;
-  line: boolean;
   layers: Layer[];
   markers: Marker[];
   trades: ChartTrade[];
@@ -66,7 +65,7 @@ export function useMarketChart({
   const [active, setActive] = useState<number>();
   const timeline = useMemo(() => chartTimeline(bars, interval), [bars, interval]);
   const barTimes = useMemo(() => bars.map((bar) => bar.t), [bars]);
-  const replaceVolume = layers.some((layer) => layer.id === 'volume');
+  const replaceVolume = layers.some((layer) => layer.replaces === 'volume');
   const hoveredBar = useEffectEvent((event: MouseEventParams<Time>) => {
     if (pinSelection.current) return;
     const index = typeof event.time === 'number' ? timeline.indexByTime.get(event.time) : undefined;
@@ -138,7 +137,7 @@ export function useMarketChart({
 
   useEffect(() => {
     if (!engine.current) return;
-    const { chart, candles, line: close, volume } = engine.current;
+    const { chart, candles, volume } = engine.current;
     const scale = chart.timeScale();
     const old = previousTimes.current;
     const range = scale.getVisibleLogicalRange();
@@ -150,10 +149,6 @@ export function useMarketChart({
       if (index === undefined) return { time };
       const { open, high, low, close, partial } = bars[index];
       return { time, open, high, low, close, ...(partial ? { color: color(bars[index]) + '88', wickColor: '#ffffff88' } : {}) };
-    }));
-    close.setData(timeline.times.map((time) => {
-      const index = timeline.indexByTime.get(time);
-      return index === undefined ? { time } : { time, value: bars[index].close };
     }));
     volume.setData(bars.map((bar) => ({
       time: chartTime(bar.t), value: bar.volume, color: color(bar) + '80',
@@ -172,33 +167,31 @@ export function useMarketChart({
 
   useEffect(() => {
     if (!engine.current) return;
-    const { chart, candles, line: close, volume } = engine.current;
-    candles.applyOptions({ visible: !line });
-    close.applyOptions({ visible: line });
+    const { chart, volume } = engine.current;
     volume.applyOptions({ visible: !replaceVolume });
     chart.priceScale('right').applyOptions({
       scaleMargins: { top: 0.12, bottom: replaceVolume ? 0.08 : 0.2 },
     });
-  }, [line, replaceVolume]);
+  }, [replaceVolume]);
 
   useEffect(() => {
     const instance = engine.current;
     if (!instance) return;
-    const price = line ? instance.line : instance.candles;
+    const price = instance.candles;
     const point = decorations({
       chart: instance.chart, price, bars, interval, layers, trades: showLevels ? trades : [],
       focused, previews, boundaries: boundaries ?? timeline.boundaries, markedTime,
     });
     price.attachPrimitive(point);
     return () => { if (engine.current === instance) price.detachPrimitive(point); };
-  }, [line, bars, interval, layers, trades, focused, showLevels, previews, boundaries, timeline, markedTime]);
+  }, [bars, interval, layers, trades, focused, showLevels, previews, boundaries, timeline, markedTime]);
 
   useEffect(() => {
     const instance = engine.current;
     if (!instance) return;
-    const remove = addStudies(instance.chart, line ? instance.line : instance.candles, bars, layers);
+    const remove = addStudies(instance.chart, instance.candles, bars, interval, layers);
     return () => { if (engine.current === instance) remove(); };
-  }, [bars, layers, line]);
+  }, [bars, interval, layers]);
 
   useEffect(() => {
     const mapped: SeriesMarker<Time>[] = [];
@@ -227,9 +220,8 @@ export function useMarketChart({
       });
     }
     mapped.sort((a, b) => Number(a.time) - Number(b.time));
-    engine.current?.candleMarkers.setMarkers(line ? [] : mapped);
-    engine.current?.lineMarkers.setMarkers(line ? mapped : []);
-  }, [timeline, markers, trades, line]);
+    engine.current?.candleMarkers.setMarkers(mapped);
+  }, [timeline, markers, trades]);
 
   function navigate(start: number, count: number) {
     const scale = engine.current?.chart.timeScale();
@@ -249,7 +241,7 @@ export function useMarketChart({
   function selectBar(bar: Bar, pin = false) {
     pinSelection.current = pin;
     const instance = engine.current;
-    if (instance) instance.chart.setCrosshairPosition(bar.close, chartTime(bar.t), line ? instance.line : instance.candles);
+    if (instance) instance.chart.setCrosshairPosition(bar.close, chartTime(bar.t), instance.candles);
     setActive(bar.t);
   }
 

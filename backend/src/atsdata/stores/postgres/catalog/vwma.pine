@@ -1,0 +1,2 @@
+indicator("VWMA", overlay=true)
+plot(ta.vwma(ats.source(source), length), "VWMA", offset=offset)

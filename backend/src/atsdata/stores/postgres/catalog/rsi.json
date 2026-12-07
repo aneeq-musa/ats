@@ -1,0 +1,208 @@
+{
+  "order": 9,
+  "name": "Relative Strength Index",
+  "short": "RSI",
+  "group": "Momentum",
+  "color": "#7549bc",
+  "length": 14,
+  "bounds": [
+    0,
+    100
+  ],
+  "parameters": {
+    "source": "close",
+    "upper_level": 70,
+    "middle_level": 50,
+    "lower_level": 30,
+    "smoothing_type": "None",
+    "smoothing_length": 14,
+    "smoothing_deviation": 2.0,
+    "divergence": false,
+    "pivot_left": 5,
+    "pivot_right": 5,
+    "range_min": 5,
+    "range_max": 60,
+    "timeframe": "chart",
+    "wait_close": true
+  },
+  "inputs": {
+    "length": {
+      "type": "int",
+      "label": "Length",
+      "min": 1,
+      "max": 1000,
+      "summary": true
+    },
+    "source": {
+      "type": "source",
+      "label": "Source",
+      "summary": true
+    },
+    "upper_level": {
+      "type": "float",
+      "label": "Upper band",
+      "group": "Levels",
+      "min": 0,
+      "max": 100
+    },
+    "middle_level": {
+      "type": "float",
+      "label": "Middle band",
+      "group": "Levels",
+      "min": 0,
+      "max": 100
+    },
+    "lower_level": {
+      "type": "float",
+      "label": "Lower band",
+      "group": "Levels",
+      "min": 0,
+      "max": 100
+    },
+    "smoothing_type": {
+      "type": "select",
+      "label": "Smoothing type",
+      "group": "Smoothing",
+      "options": [
+        {
+          "value": "None",
+          "label": "None"
+        },
+        {
+          "value": "SMA",
+          "label": "SMA"
+        },
+        {
+          "value": "SMA + Bollinger Bands",
+          "label": "SMA + Bollinger Bands"
+        },
+        {
+          "value": "EMA",
+          "label": "EMA"
+        },
+        {
+          "value": "RMA",
+          "label": "SMMA (RMA)"
+        },
+        {
+          "value": "WMA",
+          "label": "WMA"
+        },
+        {
+          "value": "VWMA",
+          "label": "VWMA"
+        }
+      ]
+    },
+    "smoothing_length": {
+      "type": "int",
+      "label": "Smoothing length",
+      "min": 1,
+      "max": 1000,
+      "group": "Smoothing",
+      "when": {
+        "smoothing_type": [
+          "SMA",
+          "SMA + Bollinger Bands",
+          "EMA",
+          "RMA",
+          "WMA",
+          "VWMA"
+        ]
+      }
+    },
+    "smoothing_deviation": {
+      "type": "float",
+      "label": "Bollinger standard deviations",
+      "min": 0.001,
+      "max": 50,
+      "step": 0.1,
+      "group": "Smoothing",
+      "when": {
+        "smoothing_type": [
+          "SMA + Bollinger Bands"
+        ]
+      }
+    },
+    "divergence": {
+      "type": "bool",
+      "label": "Show regular divergence",
+      "group": "Divergence"
+    },
+    "pivot_left": {
+      "type": "int",
+      "label": "Pivot candles to the left",
+      "min": 1,
+      "max": 1000,
+      "group": "Divergence",
+      "when": {
+        "divergence": [
+          true
+        ]
+      }
+    },
+    "pivot_right": {
+      "type": "int",
+      "label": "Pivot candles to the right",
+      "min": 1,
+      "max": 1000,
+      "group": "Divergence",
+      "when": {
+        "divergence": [
+          true
+        ]
+      }
+    },
+    "range_min": {
+      "type": "int",
+      "label": "Minimum candles between pivots",
+      "min": 1,
+      "max": 1000,
+      "group": "Divergence",
+      "when": {
+        "divergence": [
+          true
+        ]
+      }
+    },
+    "range_max": {
+      "type": "int",
+      "label": "Maximum candles between pivots",
+      "min": 1,
+      "max": 1000,
+      "group": "Divergence",
+      "when": {
+        "divergence": [
+          true
+        ]
+      }
+    },
+    "timeframe": {
+      "type": "timeframe",
+      "label": "Calculation timeframe",
+      "group": "Calculation",
+      "wait": "wait_close",
+      "summary": true,
+      "help": "Larger candles are built from the candles loaded on the chart."
+    },
+    "wait_close": {
+      "type": "bool",
+      "label": "Wait for timeframe close",
+      "group": "Calculation",
+      "when": {
+        "timeframe": [
+          "2s",
+          "1m",
+          "2m",
+          "5m",
+          "15m",
+          "30m",
+          "1h",
+          "1d",
+          "1w",
+          "1M"
+        ]
+      }
+    }
+  }
+}

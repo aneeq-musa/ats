@@ -7,20 +7,20 @@ import { fitView, initialVisibleBars, zoomView, type ChartView } from './viewpor
 import { lowerBound, type ChartBoundary, type ChartPreview, type ChartTrade, type History } from './chart-data';
 import ChartDataWindow from './chart-data-window';
 import { useMarketChart } from './use-market-chart';
+import { createPortal } from 'react-dom';
 import styles from './market-chart.module.css';
 
 const empty: never[] = [];
 
 export default function MarketChart({
-  bars, symbol, interval, timeZone = zone, line = false, expanded = false,
+  bars, symbol, interval, timeZone = zone, expanded = false,
   layers = empty, markers = empty, trades = empty, previews = empty, boundaries,
-  markedTime, markRevision, history, onDrill, onHover, onSelect, onVisibleChange,
+  markedTime, markRevision, history, onDrill, onHover, onSelect, onVisibleChange, dataWindowSlot,
 }: {
   bars: Bar[];
   symbol: string;
   interval: Interval;
   timeZone?: string;
-  line?: boolean;
   expanded?: boolean;
   layers?: Layer[];
   markers?: Marker[];
@@ -34,6 +34,8 @@ export default function MarketChart({
   onHover?: (bar: Bar | undefined) => void;
   onSelect?: (bar: Bar) => void;
   onVisibleChange?: (view: ChartView) => void;
+  /** Renders the data window into this element. `null` while the element is mounting. */
+  dataWindowSlot?: HTMLElement | null;
 }) {
   const [tradeId, setTradeId] = useState('');
   const [showLevels, setShowLevels] = useState(false);
@@ -45,7 +47,7 @@ export default function MarketChart({
   }
   const focused = trades.find((trade) => trade.id === tradeId);
   const { host, view, active, setActive, navigate, locate, selectBar, resumeHover } = useMarketChart({
-    bars, interval, timeZone, line, layers, markers, trades, focused, showLevels, previews: selectedPreviews,
+    bars, interval, timeZone, layers, markers, trades, focused, showLevels, previews: selectedPreviews,
     boundaries, markedTime, history, onVisibleChange, onHover, onSelect: select, onDrill,
   });
   const locateMarked = useEffectEvent(() => {
@@ -67,7 +69,8 @@ export default function MarketChart({
   const selected = bars[selectedIndex];
   const from = bars[view.start];
   const to = bars[view.start + view.count - 1];
-  const paneCount = layers.filter((layer) => !layer.overlay && layer.traces.length).length;
+  const paneCount = layers.filter((layer) => !layer.overlay && layer.traces.some(
+    (trace) => !trace.hidden && trace.values.some(Number.isFinite))).length;
   const formatTime = timeZone === zone ? (time: number) =>
     !isCalendar(interval) && from && to && dayKey(from.t) !== dayKey(to.t)
       ? dateLabel(dayKey(time)) + ' ' + timeLabel(time, interval)
@@ -78,6 +81,9 @@ export default function MarketChart({
     const next = zoomView(bars.length, view, factor, 0.5);
     navigate(next.start, next.count);
   };
+  const dataWindow = selected && <ChartDataWindow docked={!!dataWindowSlot} bar={selected} index={selectedIndex} layers={layers}
+    bars={bars} visible={[view.start, view.start + view.count]}
+    interval={interval} timeZone={timeZone} oldestLoaded={bars[0].t} oldestStored={history?.oldestStored} coverageStart={history?.coverageStart} />;
   return (
     <div className={expanded ? `${styles.chart} ${styles.expanded}` : styles.chart}>
       {!bars.length && <p className="helper">No candles in this window.</p>}
@@ -161,8 +167,7 @@ export default function MarketChart({
           </div>
         </div>
       )}
-      {selected && <ChartDataWindow bar={selected} index={selectedIndex} layers={layers}
-        interval={interval} timeZone={timeZone} oldestLoaded={bars[0].t} oldestStored={history?.oldestStored} coverageStart={history?.coverageStart} />}
+      {dataWindowSlot === undefined ? dataWindow : dataWindowSlot && createPortal(dataWindow, dataWindowSlot)}
       {!!previews.length && (
         <p className="drill-hint">
           {selectedPreviews.length

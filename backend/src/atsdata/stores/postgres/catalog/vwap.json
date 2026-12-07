@@ -1,0 +1,130 @@
+{
+  "order": 8,
+  "name": "Volume Weighted Average Price",
+  "short": "VWAP",
+  "group": "Volume",
+  "color": "#a35317",
+  "defaultVisible": true,
+  "parameters": {
+    "anchor": "Session",
+    "source": "hlc3",
+    "offset": 0,
+    "hide_daily": false,
+    "band_mode": "Standard deviation",
+    "band_1": true,
+    "band_multiplier_1": 1.0,
+    "band_2": false,
+    "band_multiplier_2": 2.0,
+    "band_3": false,
+    "band_multiplier_3": 3.0,
+    "timeframe": "chart",
+    "wait_close": true
+  },
+  "inputs": {
+    "anchor": {
+      "type": "anchor",
+      "label": "Anchor period",
+      "summary": true,
+      "help": "A period that starts before the loaded candles is incomplete until you scroll back."
+    },
+    "source": {
+      "type": "source",
+      "label": "Source",
+      "summary": true
+    },
+    "offset": {
+      "type": "int",
+      "label": "Offset",
+      "min": -500,
+      "max": 500
+    },
+    "hide_daily": {
+      "type": "bool",
+      "label": "Hide on daily and above"
+    },
+    "band_mode": {
+      "type": "select",
+      "label": "Bands calculation mode",
+      "options": [
+        {
+          "value": "Standard deviation",
+          "label": "Standard deviation"
+        },
+        {
+          "value": "Percentage",
+          "label": "Percentage"
+        }
+      ],
+      "group": "Bands"
+    },
+    "band_1": {
+      "type": "bool",
+      "label": "Show band 1",
+      "group": "Bands"
+    },
+    "band_multiplier_1": {
+      "type": "float",
+      "label": "Band 1 multiplier",
+      "min": 0,
+      "max": 1000,
+      "step": 0.1,
+      "group": "Bands",
+      "toggle": "band_1"
+    },
+    "band_2": {
+      "type": "bool",
+      "label": "Show band 2",
+      "group": "Bands"
+    },
+    "band_multiplier_2": {
+      "type": "float",
+      "label": "Band 2 multiplier",
+      "min": 0,
+      "max": 1000,
+      "step": 0.1,
+      "group": "Bands",
+      "toggle": "band_2"
+    },
+    "band_3": {
+      "type": "bool",
+      "label": "Show band 3",
+      "group": "Bands"
+    },
+    "band_multiplier_3": {
+      "type": "float",
+      "label": "Band 3 multiplier",
+      "min": 0,
+      "max": 1000,
+      "step": 0.1,
+      "group": "Bands",
+      "toggle": "band_3"
+    },
+    "timeframe": {
+      "type": "timeframe",
+      "label": "Calculation timeframe",
+      "group": "Calculation",
+      "wait": "wait_close",
+      "summary": true,
+      "help": "Larger candles are built from the candles loaded on the chart."
+    },
+    "wait_close": {
+      "type": "bool",
+      "label": "Wait for timeframe close",
+      "group": "Calculation",
+      "when": {
+        "timeframe": [
+          "2s",
+          "1m",
+          "2m",
+          "5m",
+          "15m",
+          "30m",
+          "1h",
+          "1d",
+          "1w",
+          "1M"
+        ]
+      }
+    }
+  }
+}

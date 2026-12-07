@@ -1,0 +1,10 @@
+indicator("MACD", overlay=false)
+src = ats.source(source)
+line = ats.ma(src, fast, oscillator_ma) - ats.ma(src, slow, oscillator_ma)
+signal = ats.ma(line, signal_length, signal_ma)
+histogram = line - signal
+growing = histogram > histogram[1]
+plot(histogram, "Histogram", style=plot.style_columns, color=histogram >= 0 ? (growing ? grow_above : fall_above) : (growing ? grow_below : fall_below))
+plot(line, "MACD", color=indicator_color)
+plot(signal, "Signal", color=#bd403f)
+hline(0, "Zero line", color=#787b8680, linestyle=hline.style_solid)

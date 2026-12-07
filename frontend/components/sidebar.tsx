@@ -30,13 +30,10 @@ export default function Sidebar({
   return (
     <aside className={'sidebar' + (shown ? ' shown' : '')}>
       <div className="brand">
-        <img src="/icon.svg" width="38" height="38" alt="" />
-        <div>
-          <strong>
-            ATS<span> Terminal</span>
-          </strong>
-          <small>Research workspace</small>
-        </div>
+        <img src="/icon.svg" width="20" height="20" alt="" />
+        <strong>
+          ATS<span> Terminal</span>
+        </strong>
       </div>
       <div className="sidebody">
         <p className="section-label">Workspace</p>
@@ -54,7 +51,7 @@ export default function Sidebar({
                 aria-current={id === tool ? 'page' : undefined}
                 onClick={close}
               >
-                <Icon size={17} />
+                <Icon />
                 {modules[id].label}
               </Link>
             );
@@ -65,23 +62,19 @@ export default function Sidebar({
             <div className="sidelabel">
               <span className="section-label">Instruments</span>
               <button className="iconicon" aria-label="Find an instrument" onClick={search}>
-                <Plus size={15} />
+                <Plus />
               </button>
             </div>
             <div className="symbols">
-              {instruments.map(([symbol, name, color]) => (
+              {instruments.map(([symbol, name]) => (
                 <button
                   key={symbol}
                   onClick={() => select(symbol)}
                   aria-pressed={symbol === s.symbol}
                   className={'symbolrow ' + (symbol === s.symbol ? 'chosen' : '')}
                 >
-                  <span className={'monogram ' + color}>{symbol.slice(0, 1)}</span>
-                  <span>
-                    <b>{symbol}</b>
-                    <small>{name}</small>
-                  </span>
-                  {symbol === s.symbol && <i className="blue-dot" />}
+                  <b>{symbol}</b>
+                  <span>{name}</span>
                 </button>
               ))}
             </div>
@@ -89,13 +82,8 @@ export default function Sidebar({
         )}
       </div>
       <div className="local">
-        <span className="local-icon">
-          <Monitor size={17} />
-        </span>
-        <div>
-          <b>Local workspace</b>
-          <small>Personal environment</small>
-        </div>
+        <Monitor />
+        Local workspace
       </div>
     </aside>
   );

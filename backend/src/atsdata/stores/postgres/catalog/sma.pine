@@ -1,0 +1,10 @@
+indicator("SMA", overlay=true)
+base = ta.sma(ats.source(source), length)
+plot(base, "SMA", offset=offset)
+smoothed = ats.ma(base, smoothing_length, smoothing_type)
+spread = ta.stdev(base, smoothing_length) * smoothing_deviation
+with_bands = smoothing_type == "SMA + Bollinger Bands"
+plot(smoothed, "Smoothing", color=#f0a22e, offset=offset)
+smoothing_upper = plot(with_bands ? smoothed + spread : na, "Smoothing upper band", color=#47a885, offset=offset)
+smoothing_lower = plot(with_bands ? smoothed - spread : na, "Smoothing lower band", color=#47a885, offset=offset)
+fill(smoothing_upper, smoothing_lower, color=#47a88519, title="Smoothing band fill")

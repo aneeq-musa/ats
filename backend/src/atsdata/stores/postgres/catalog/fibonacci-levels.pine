@@ -1,0 +1,16 @@
+indicator("Fib Levels", overlay=true)
+[top, bottom, top_at, bottom_at, inside] = ats.extremes(high, low, lookback)
+zero = reverse ? bottom : top
+one = reverse ? top : bottom
+ats.level(show_0 ? zero + (one - zero) * level_0 : na, "Fib " + str.tostring(level_0 * 100) + "%", color=indicator_color, linestyle=hline.style_dotted, ats_key="level_0", ats_price_label=price_labels)
+ats.level(show_236 ? zero + (one - zero) * level_236 : na, "Fib " + str.tostring(level_236 * 100) + "%", color=indicator_color, linestyle=hline.style_dotted, ats_key="level_236", ats_price_label=price_labels)
+ats.level(show_382 ? zero + (one - zero) * level_382 : na, "Fib " + str.tostring(level_382 * 100) + "%", color=indicator_color, linestyle=hline.style_dotted, ats_key="level_382", ats_price_label=price_labels)
+ats.level(show_500 ? zero + (one - zero) * level_500 : na, "Fib " + str.tostring(level_500 * 100) + "%", color=indicator_color, linestyle=hline.style_dotted, ats_key="level_500", ats_price_label=price_labels)
+ats.level(show_618 ? zero + (one - zero) * level_618 : na, "Fib " + str.tostring(level_618 * 100) + "%", color=indicator_color, linestyle=hline.style_dotted, ats_key="level_618", ats_price_label=price_labels)
+ats.level(show_786 ? zero + (one - zero) * level_786 : na, "Fib " + str.tostring(level_786 * 100) + "%", color=indicator_color, linestyle=hline.style_dotted, ats_key="level_786", ats_price_label=price_labels)
+ats.level(show_1000 ? zero + (one - zero) * level_1000 : na, "Fib " + str.tostring(level_1000 * 100) + "%", color=indicator_color, linestyle=hline.style_dotted, ats_key="level_1000", ats_price_label=price_labels)
+ats.level(show_1272 ? zero + (one - zero) * level_1272 : na, "Fib " + str.tostring(level_1272 * 100) + "%", color=indicator_color, linestyle=hline.style_dotted, ats_key="level_1272", ats_price_label=price_labels)
+ats.level(show_1618 ? zero + (one - zero) * level_1618 : na, "Fib " + str.tostring(level_1618 * 100) + "%", color=indicator_color, linestyle=hline.style_dotted, ats_key="level_1618", ats_price_label=price_labels)
+ats.level(show_2618 ? zero + (one - zero) * level_2618 : na, "Fib " + str.tostring(level_2618 * 100) + "%", color=indicator_color, linestyle=hline.style_dotted, ats_key="level_2618", ats_price_label=price_labels)
+ats.level(show_3618 ? zero + (one - zero) * level_3618 : na, "Fib " + str.tostring(level_3618 * 100) + "%", color=indicator_color, linestyle=hline.style_dotted, ats_key="level_3618", ats_price_label=price_labels)
+ats.level(show_4236 ? zero + (one - zero) * level_4236 : na, "Fib " + str.tostring(level_4236 * 100) + "%", color=indicator_color, linestyle=hline.style_dotted, ats_key="level_4236", ats_price_label=price_labels)

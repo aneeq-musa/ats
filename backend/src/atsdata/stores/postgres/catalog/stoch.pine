@@ -1,0 +1,8 @@
+indicator("Stoch", overlay=false, precision=2)
+k = ta.sma(ta.stoch(close, high, low, length), smooth_k)
+plot(k, "%K")
+plot(ta.sma(k, smoothing), "%D", color=#a6531d)
+upper_band = hline(upper_level, "Upper band", color=#787b86)
+hline(middle_level, "Middle band", color=#787b8680)
+lower_band = hline(lower_level, "Lower band", color=#787b86)
+fill(upper_band, lower_band, color=#2196f31a, title="Background")

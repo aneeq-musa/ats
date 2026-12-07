@@ -1,7 +1,61 @@
 import type { IChartApi, ISeriesApi, ISeriesPrimitive } from 'lightweight-charts';
 import type { Bar, Interval } from '@/lib/market';
-import type { Layer } from '@/lib/research/studies';
+import type { Layer, Profile } from '@/lib/research/studies';
+import { volumeProfile, type ProfileResult } from '@/lib/research/volume-profile';
 import { bear, bull, chartTime, lowerBound, tradeLevels, type ChartBoundary, type ChartPreview, type ChartTrade } from './chart-data';
+
+function drawProfile(
+  ctx: CanvasRenderingContext2D, profile: Profile, result: ProfileResult,
+  price: ISeriesApi<'Candlestick'> | ISeriesApi<'Line'>, width: number,
+) {
+  const amount = (row: ProfileResult['rows'][number]) =>
+    profile.volume === 'delta' ? Math.abs(row.up - row.down) : row.up + row.down;
+  const largest = Math.max(0, ...result.rows.map(amount));
+  const room = (width * profile.width) / 100;
+  const bar = (from: number, size: number, top: number, height: number) =>
+    ctx.fillRect(profile.placement === 'left' ? from : width - from - size, top, size, height);
+  if (profile.showRows && largest) {
+    for (const [index, row] of result.rows.entries()) {
+      const top = price.priceToCoordinate(row.high);
+      const bottom = price.priceToCoordinate(row.low);
+      if (top === null || bottom === null) continue;
+      const height = Math.max(1, bottom - top - 1);
+      const inside = index >= result.valueLow && index <= result.valueHigh;
+      const up = inside ? profile.colors.valueUp : profile.colors.up;
+      const down = inside ? profile.colors.valueDown : profile.colors.down;
+      const size = (amount(row) / largest) * room;
+      ctx.globalAlpha = inside ? 0.45 : 0.2;
+      if (profile.volume === 'updown') {
+        const upSize = row.up + row.down ? (size * row.up) / (row.up + row.down) : 0;
+        ctx.fillStyle = up;
+        bar(0, upSize, top, height);
+        ctx.fillStyle = down;
+        bar(upSize, size - upSize, top, height);
+      } else {
+        ctx.fillStyle = profile.volume === 'delta' && row.down > row.up ? down : up;
+        bar(0, size, top, height);
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+  const rule = (value: number, color: string, dash: number[]) => {
+    const y = price.priceToCoordinate(value);
+    if (y === null) return;
+    ctx.strokeStyle = color;
+    ctx.setLineDash(dash);
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(width, y);
+    ctx.stroke();
+  };
+  const poc = result.rows[result.poc];
+  if (profile.showPoc) rule((poc.low + poc.high) / 2, profile.colors.poc, []);
+  if (profile.showValueArea) {
+    rule(result.rows[result.valueHigh].high, profile.colors.edge, [4, 4]);
+    rule(result.rows[result.valueLow].low, profile.colors.edge, [4, 4]);
+  }
+  ctx.setLineDash([]);
+}
 
 export function decorations({
   chart, price, bars, interval, layers, boundaries, trades, focused, previews, markedTime,
@@ -35,8 +89,9 @@ export function decorations({
       ]);
     }),
   ];
+  // Visible-range profiles are recalculated only when the range changes.
   const profiles = layers.flatMap(({ profile }) => profile ? [{
-    ...profile, max: Math.max(0, ...profile.bins.map((bin) => bin.volume)),
+    profile, key: '', result: null as ProfileResult | null,
   }] : []);
   const xAt = (ms: number) => scale.timeToCoordinate(chartTime(ms));
 
@@ -47,8 +102,6 @@ export function decorations({
         target.useMediaCoordinateSpace(({ context: ctx, mediaSize: { width, height } }) => {
           const range = scale.getVisibleRange();
           if (typeof range?.from !== 'number' || typeof range.to !== 'number') return;
-          const start = Math.max(0, lowerBound(times, range.from * 1000) - 1);
-          const end = lowerBound(times, range.to * 1000 + 1) + 1;
           ctx.save();
           for (const boundary of boundaries) {
             const x = xAt(boundary.t);
@@ -70,41 +123,16 @@ export function decorations({
             ctx.fillStyle = '#60a5fa40';
             ctx.fillRect(mark - 3, 0, 6, height);
           }
-          for (const profile of profiles) {
-            if (!profile.max) continue;
-            for (const bin of profile.bins) {
-              const top = price.priceToCoordinate(bin.high);
-              const bottom = price.priceToCoordinate(bin.low);
-              if (top === null || bottom === null) continue;
-              const size = (bin.volume / profile.max) * Math.min(width * 0.22, 125);
-              ctx.fillStyle = profile.color;
-              ctx.globalAlpha = bin.volume === profile.max ? 0.36 : 0.17;
-              ctx.fillRect(width - size, top, size, Math.max(1, bottom - top - 1));
+          const visible: [number, number] = [
+            lowerBound(times, range.from * 1000), lowerBound(times, range.to * 1000 + 1),
+          ];
+          for (const entry of profiles) {
+            const key = entry.profile.range === 'visible' ? visible.join() : 'all';
+            if (entry.key !== key) {
+              entry.key = key;
+              entry.result = volumeProfile(bars, entry.profile, visible);
             }
-          }
-          ctx.globalAlpha = 1;
-          for (const { zone } of layers) {
-            if (!zone) continue;
-            for (let i = start + 1; i < Math.min(end, zone.length); i++) {
-              const left = zone[i - 1];
-              const right = zone[i];
-              if (!left || !right || left.direction !== right.direction) continue;
-              const x1 = xAt(bars[i - 1].t);
-              const x2 = xAt(bars[i].t);
-              const y1 = price.priceToCoordinate(left.upper);
-              const y2 = price.priceToCoordinate(right.upper);
-              const y3 = price.priceToCoordinate(right.lower);
-              const y4 = price.priceToCoordinate(left.lower);
-              if (x1 === null || x2 === null || y1 === null || y2 === null || y3 === null || y4 === null) continue;
-              ctx.fillStyle = left.direction === 1 ? '#08998126' : '#f2364526';
-              ctx.beginPath();
-              ctx.moveTo(x1, y1);
-              ctx.lineTo(x2, y2);
-              ctx.lineTo(x2, y3);
-              ctx.lineTo(x1, y4);
-              ctx.closePath();
-              ctx.fill();
-            }
+            if (entry.result) drawProfile(ctx, entry.profile, entry.result, price, width);
           }
           for (const level of levels) {
             if (level.to < range.from * 1000 || level.from > range.to * 1000) continue;

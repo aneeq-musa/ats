@@ -1,0 +1,2 @@
+indicator("Volume Profile", overlay=true)
+ats.volume_profile(rows=length, volume=volume_mode, row_layout=row_layout, row_size=row_size, range=range, lookback=lookback, value_area=value_area, width=width, placement=placement, show_rows=show_rows, show_poc=show_poc, show_value_area=show_value_area, up_color=up_color, down_color=down_color, value_up_color=value_up_color, value_down_color=value_down_color, poc_color=poc_color, edge_color=edge_color)

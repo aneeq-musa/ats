@@ -1,14 +1,15 @@
 'use client';
 import { useMemo } from 'react';
-import { ChartCandlestick, Waves } from 'lucide-react';
+import { Waves } from 'lucide-react';
 import {
   price,
   type ChartData,
   type Session,
 } from '@/lib/market';
 import type { Layer, Marker, Study } from '@/lib/research/studies';
+import SourceStamp from '@/components/source-stamp';
 import MarketChart from '@/components/charts/market-chart';
-import type { ChartPreview, ChartTrade } from '@/components/charts/chart-data';
+import { padLayer, type ChartPreview, type ChartTrade } from '@/components/charts/chart-data';
 import ChartTimeControls from '@/components/charts/chart-time-controls';
 import { useChartHistory } from '@/components/charts/use-chart-history';
 import type { HistoryMetadata } from '@/lib/chart-history';
@@ -42,14 +43,10 @@ export default function StrategyChart({
   update: (session: Partial<Session>) => void;
 }) {
   const { history, data } = useChartHistory(initial, session, historyMetadata);
-  const { active, layers, toggle, setStudies } = useStudies(catalog, data.bars, session.interval);
+  const { active, layers, errors, toggle, setStudies, settings } = useStudies(catalog, data.bars, session.interval, session.symbol);
   const chartLayers = useMemo(() => {
     if (!pineLayer?.traces.length) return layers;
-    const earlier = new Array<number>(data.bars.length - initial.bars.length).fill(NaN);
-    return [...layers, {
-      ...pineLayer,
-      traces: pineLayer.traces.map((trace) => ({ ...trace, values: [...earlier, ...trace.values] })),
-    }];
+    return [...layers, padLayer(pineLayer, data.bars.length - initial.bars.length)];
   }, [layers, pineLayer, data.bars.length, initial.bars.length]);
   const total = initial.bars.length;
   const last = data.bars.at(-1);
@@ -58,20 +55,18 @@ export default function StrategyChart({
     <section className="card strategy-chart" aria-labelledby="strategy-price-chart">
       <div className="strategy-chart-head">
         <div className="strategy-instrument">
-          <span className="iconbadge">
-            <ChartCandlestick size={18} />
-          </span>
-          <div>
+          <div className="asset-title">
             <h2 id="strategy-price-chart">{session.symbol}</h2>
-            <small>
-              {data.name !== session.symbol ? data.name : data.exchange || 'Historical prices'}
-            </small>
           </div>
+          <p>{data.name !== session.symbol ? data.name : data.exchange || 'Historical prices'}</p>
+          <SourceStamp data={data} />
         </div>
         {last && (
-          <div className="strategy-quote">
+          <div className="quote strategy-quote">
             <strong>{price(last.close)}</strong>
-            <small>{data.currency || 'Last close'}</small>
+            <small>
+              <span>Last close{data.currency && ` · ${data.currency}`}</span>
+            </small>
           </div>
         )}
       </div>
@@ -81,10 +76,10 @@ export default function StrategyChart({
           <StudyPicker catalog={catalog} active={active} toggle={toggle} setStudies={setStudies} />
         </div>
       </div>
-      <StudyChips active={active} toggle={toggle} />
+      <StudyChips active={active} errors={errors} settings={settings} toggle={toggle} />
       {pine?.traces.length ? (
         <div className="pine-chart-legend" aria-label="Pine plots">
-          {pine.traces.map((trace, i) => (
+          {pine.traces.filter((trace) => !trace.hidden).map((trace, i) => (
             <span key={i}>
               <i style={{ backgroundColor: trace.color }} />
               {trace.label}
@@ -107,7 +102,7 @@ export default function StrategyChart({
         />
       ) : (
         <div className="empty strategy-empty">
-          <Waves size={28} />
+          <Waves />
           <h3>{data.error ? 'Market data unavailable' : 'No historical candles'}</h3>
           <p>
             {data.error ||
@@ -121,9 +116,7 @@ export default function StrategyChart({
         </div>
       )}
       <div className="strategy-chart-foot">
-        <span>
-          {total.toLocaleString()} candles · {initial.status.toLowerCase()} coverage
-        </span>
+        <span>{total.toLocaleString()} candles in the requested window</span>
         {(!!markers?.length || !!trades?.length) && (
           <span className="pine-marker-key">
             <i className="pos">▲</i> Buy <i className="neg">▼</i> Short <i>●</i> Exit

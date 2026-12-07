@@ -1,0 +1,6 @@
+indicator("ADX", overlay=false, precision=2)
+[plus, minus, adx] = ta.dmi(length, adx_smoothing)
+plot(adx, "ADX")
+plot(plus, "+DI", color=#087d70)
+plot(minus, "−DI", color=#bd403f)
+hline(trend_level, "Trend strength", color=#787b86)

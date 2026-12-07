@@ -1,0 +1,6 @@
+indicator("S/R", overlay=true)
+highs = basis == "Closes" ? close : high
+lows = basis == "Closes" ? close : low
+[resistance, support, resistance_at, support_at, inside] = ats.extremes(highs, lows, length)
+ats.level(show_support ? support : na, "Support", color=#27cc18, ats_price_label=price_labels)
+ats.level(show_resistance ? resistance : na, "Resistance", color=#ff0000, ats_price_label=price_labels)

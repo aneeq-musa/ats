@@ -1,0 +1,226 @@
+{
+  "order": 17,
+  "name": "Fibonacci Retracement",
+  "short": "Fib",
+  "group": "Volatility",
+  "color": "#985318",
+  "length": 50,
+  "parameters": {
+    "reverse": false,
+    "extend_left": false,
+    "price_labels": false,
+    "show_0": true,
+    "level_0": 0.0,
+    "show_236": true,
+    "level_236": 0.236,
+    "show_382": true,
+    "level_382": 0.382,
+    "show_500": true,
+    "level_500": 0.5,
+    "show_618": true,
+    "level_618": 0.618,
+    "show_786": true,
+    "level_786": 0.786,
+    "show_1000": true,
+    "level_1000": 1.0,
+    "show_1272": false,
+    "level_1272": 1.272,
+    "show_1618": false,
+    "level_1618": 1.618,
+    "show_2618": false,
+    "level_2618": 2.618,
+    "show_3618": false,
+    "level_3618": 3.618,
+    "show_4236": false,
+    "level_4236": 4.236
+  },
+  "inputs": {
+    "length": {
+      "type": "int",
+      "label": "Lookback",
+      "min": 1,
+      "max": 1000,
+      "summary": true
+    },
+    "reverse": {
+      "type": "bool",
+      "label": "Reverse direction"
+    },
+    "extend_left": {
+      "type": "bool",
+      "label": "Extend lines to the left"
+    },
+    "price_labels": {
+      "type": "bool",
+      "label": "Show prices on the scale"
+    },
+    "show_0": {
+      "type": "bool",
+      "label": "Level 0%",
+      "group": "Levels"
+    },
+    "level_0": {
+      "type": "float",
+      "label": "Level 0% ratio",
+      "min": -10,
+      "max": 10,
+      "step": 0.001,
+      "group": "Levels",
+      "toggle": "show_0"
+    },
+    "show_236": {
+      "type": "bool",
+      "label": "Level 23.6%",
+      "group": "Levels"
+    },
+    "level_236": {
+      "type": "float",
+      "label": "Level 23.6% ratio",
+      "min": -10,
+      "max": 10,
+      "step": 0.001,
+      "group": "Levels",
+      "toggle": "show_236"
+    },
+    "show_382": {
+      "type": "bool",
+      "label": "Level 38.2%",
+      "group": "Levels"
+    },
+    "level_382": {
+      "type": "float",
+      "label": "Level 38.2% ratio",
+      "min": -10,
+      "max": 10,
+      "step": 0.001,
+      "group": "Levels",
+      "toggle": "show_382"
+    },
+    "show_500": {
+      "type": "bool",
+      "label": "Level 50%",
+      "group": "Levels"
+    },
+    "level_500": {
+      "type": "float",
+      "label": "Level 50% ratio",
+      "min": -10,
+      "max": 10,
+      "step": 0.001,
+      "group": "Levels",
+      "toggle": "show_500"
+    },
+    "show_618": {
+      "type": "bool",
+      "label": "Level 61.8%",
+      "group": "Levels"
+    },
+    "level_618": {
+      "type": "float",
+      "label": "Level 61.8% ratio",
+      "min": -10,
+      "max": 10,
+      "step": 0.001,
+      "group": "Levels",
+      "toggle": "show_618"
+    },
+    "show_786": {
+      "type": "bool",
+      "label": "Level 78.6%",
+      "group": "Levels"
+    },
+    "level_786": {
+      "type": "float",
+      "label": "Level 78.6% ratio",
+      "min": -10,
+      "max": 10,
+      "step": 0.001,
+      "group": "Levels",
+      "toggle": "show_786"
+    },
+    "show_1000": {
+      "type": "bool",
+      "label": "Level 100%",
+      "group": "Levels"
+    },
+    "level_1000": {
+      "type": "float",
+      "label": "Level 100% ratio",
+      "min": -10,
+      "max": 10,
+      "step": 0.001,
+      "group": "Levels",
+      "toggle": "show_1000"
+    },
+    "show_1272": {
+      "type": "bool",
+      "label": "Level 127.2%",
+      "group": "Levels"
+    },
+    "level_1272": {
+      "type": "float",
+      "label": "Level 127.2% ratio",
+      "min": -10,
+      "max": 10,
+      "step": 0.001,
+      "group": "Levels",
+      "toggle": "show_1272"
+    },
+    "show_1618": {
+      "type": "bool",
+      "label": "Level 161.8%",
+      "group": "Levels"
+    },
+    "level_1618": {
+      "type": "float",
+      "label": "Level 161.8% ratio",
+      "min": -10,
+      "max": 10,
+      "step": 0.001,
+      "group": "Levels",
+      "toggle": "show_1618"
+    },
+    "show_2618": {
+      "type": "bool",
+      "label": "Level 261.8%",
+      "group": "Levels"
+    },
+    "level_2618": {
+      "type": "float",
+      "label": "Level 261.8% ratio",
+      "min": -10,
+      "max": 10,
+      "step": 0.001,
+      "group": "Levels",
+      "toggle": "show_2618"
+    },
+    "show_3618": {
+      "type": "bool",
+      "label": "Level 361.8%",
+      "group": "Levels"
+    },
+    "level_3618": {
+      "type": "float",
+      "label": "Level 361.8% ratio",
+      "min": -10,
+      "max": 10,
+      "step": 0.001,
+      "group": "Levels",
+      "toggle": "show_3618"
+    },
+    "show_4236": {
+      "type": "bool",
+      "label": "Level 423.6%",
+      "group": "Levels"
+    },
+    "level_4236": {
+      "type": "float",
+      "label": "Level 423.6% ratio",
+      "min": -10,
+      "max": 10,
+      "step": 0.001,
+      "group": "Levels",
+      "toggle": "show_4236"
+    }
+  }
+}

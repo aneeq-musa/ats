@@ -1,0 +1,8 @@
+indicator("BB", overlay=true)
+src = ats.source(source)
+middle = ats.ma(src, length, basis_type)
+deviation = ta.stdev(src, length) * deviations
+plot(middle, "BB", offset=offset)
+upper = plot(middle + deviation, "Upper", color=#7d52bd, offset=offset)
+lower = plot(middle - deviation, "Lower", color=#087d70, offset=offset)
+fill(upper, lower, color=#266dbc14, title="Background")

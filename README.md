@@ -2,19 +2,29 @@
 
 Internal, two-founder US stocks/ADRs/ETFs data service. Python 3.12, Postgres 17.7, Parquet/DuckDB. REST, MCP, Python SDK and CLI share the same façade and validated requests. The local Next.js research terminal uses the REST façade for charting and strategy research.
 
+## Layout
+
+| Folder or file | Contents |
+| --- | --- |
+| [`backend/`](backend/README.md) | Python data service, its tests, configuration, scripts and documents |
+| [`frontend/`](frontend/README.md) | Next.js research terminal, its tests and documents |
+| [`docs/`](docs/README.md) | Documents that concern both |
+| `docker-compose.yml`, `.env` | How the services run together |
+| `data/` | Local market data and backups, not in Git |
+
 ## Start with Docker
 
 From this directory, with Docker running:
 
 ```sh
-python3 scripts/bootstrap.py
+python3 backend/scripts/bootstrap.py
 docker compose up --build -d
 docker compose exec -T app ats get_overview '{"instrument":"Apple"}'
 docker compose exec -T app ats data_status '{"instrument":"AAPL"}'
 docker compose exec -T app ats get_bars '{"instrument":"AAPL","timeframe":"1d","start":"2023-01-01","end":"2025-01-01","max_wait_ms":30000}'
 ```
 
-Bootstrap copies the gitignored `phase0/.env` if necessary, creates a random local consumer key, and sets host UID/GID for the mounted Parquet directory. It never displays credentials. Keep `.env` private; do not use `docker compose config` in shared logs because that can expand secrets.
+Bootstrap creates `.env` if necessary (from `backend/phase0/.env` or `.env.example`), creates a random local consumer key, and sets host UID/GID for the mounted Parquet directory. It never displays credentials. Keep `.env` private; do not use `docker compose config` in shared logs because that can expand secrets.
 
 The API is at `http://127.0.0.1:8000`; `/health` is unauthenticated. REST and HTTP MCP require `Authorization: Bearer <ATS_API_KEY>`. The CLI reads the container environment, so no key belongs in a command or Claude configuration.
 
@@ -82,7 +92,7 @@ result = client.get_bars(instrument="AAPL", timeframe="1d",
                          start="2023-01-01", end="2025-01-01")
 ```
 
-REST has `POST /v1/<operation>` with the same request object, plus `/v1/schemas`, `/v1/ops/status`, `/metrics` and authenticated signed downloads. Consumer names/scopes/quotas and secret environment references are in `config/consumers.yaml`.
+REST has `POST /v1/<operation>` with the same request object, plus `/v1/schemas`, `/v1/ops/status`, `/metrics` and authenticated signed downloads. Consumer names/scopes/quotas and secret environment references are in `backend/config/consumers.yaml`.
 
 ## Function-calling clients
 
@@ -97,18 +107,9 @@ This shape was checked against the [official OpenAI function-calling documentati
 
 ## Verification and operations
 
-See [BUILD_LOG.md](BUILD_LOG.md), [FINAL_REPORT.md](FINAL_REPORT.md), and [docs/RUNBOOK.md](docs/RUNBOOK.md). Golden scenarios use real recorded payloads with real Postgres/Parquet; workload/fault injection is synthetic. Marked live contracts verify free endpoints separately.
+See the [runbook](backend/docs/RUNBOOK.md), and the [build log](backend/docs/history/BUILD_LOG.md) and [final report](backend/docs/history/FINAL_REPORT.md) from the original build. Golden scenarios use real recorded payloads with real Postgres/Parquet; workload/fault injection is synthetic. Marked live contracts verify free endpoints separately.
 
-For local development, install `requirements.lock` with Python 3.12, then `pip install --no-deps -e .`. Run an isolated Postgres test instance on 127.0.0.1:55432 (never point tests at the Compose application database):
-
-```sh
-docker run -d --name ats-postgres-test -e POSTGRES_PASSWORD=ats_local_test -e POSTGRES_DB=ats -p 127.0.0.1:55432:5432 postgres:17.7-bookworm
-.venv/bin/ruff check src tests
-.venv/bin/mypy
-PYTHONPATH=src .venv/bin/lint-imports
-.venv/bin/pytest -m 'not live'
-ATS_LIVE_TESTS=1 .venv/bin/pytest tests/contract -m live
-```
+For local development and tests, see the [backend guide](backend/README.md) and the [frontend guide](frontend/README.md).
 
 Live stream tests need the gateway stopped to respect the one-connection limit. The fresh private-company case uses an expiring verified registry entry; re-verify current filings before refreshing it. Its status is never inferred from absence alone.
 

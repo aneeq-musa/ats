@@ -1,0 +1,9 @@
+services:
+  frontend:
+    build:
+      target: development
+    volumes:
+      - ./frontend/app:/app/app
+      - ./frontend/components:/app/components
+      - ./frontend/lib:/app/lib
+      - ./frontend/modules:/app/modules

@@ -6,11 +6,19 @@ A local Next.js App Router interface for the ATS Python data foundation. The ter
 
 From the repository root, run `docker compose up --build -d` and open [the workbench](http://127.0.0.1:3000). Set `ATS_UI_PORT` if port 3000 is occupied. Compose passes the consumer key only to the Next.js server and publishes the terminal on loopback. Keep the terminal within the existing personal development environment and provider licence boundaries.
 
-For local frontend development with the Python services running, use Node 22.13 or later. From `frontend/` run:
+For React development with hot reload in Docker, start the development frontend from the repository root:
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build -d app worker frontend
+```
+
+Open the same URL at [127.0.0.1:3000](http://127.0.0.1:3000). The development container mounts `app`, `components`, `lib`, and `modules` so source edits appear automatically. Rerun the command after editing dependencies or Next.js configuration.
+
+For frontend development directly on your machine, start the Python services with `docker compose up --build -d app worker` at the repository root. If the Docker frontend is running on port 3000, stop it with `docker compose stop frontend`. With Node 22.13 or later, run these commands from `frontend/`:
 
 ```sh
 npm ci
-node --env-file=../.env --run dev
+ATS_API_KEY="$(grep '^ATS_API_KEY=' ../.env | cut -d= -f2-)" npm run dev
 ```
 
 The server reads `ATS_API_KEY` and accepts `ATS_API_URL`, defaulting to the Python API at port 8000 on loopback.
@@ -32,7 +40,7 @@ The initial window starts at 09:30 Eastern time on the most recent weekday whose
 
 Open and close prices follow event order. Volume is summed. Empty intervals remain gaps. The table marks partial aggregates with an asterisk. Two-second candles use all returned trade prints, while vendor minute bars follow the vendor’s eligibility rules. The server reads signed exports of up to 5,000 trades per page and retains the vendor continuation token. A 12-page request bound marks truncated tick results as partial. Price change compares the last close with the first open in the displayed window. All charts display historical observations. Live IEX streaming remains available separately from the Python service.
 
-Expand source details for the feed, original fetch time, quality grade, and fallback attribution. The chart surfaces coverage and backend warnings. Instrument context loads the latest available company headlines, related stories, and fundamentals on demand. Each section retains its own sources and coverage. Pine and visual rules evaluate the selected research window. Candles loaded by scrolling add chart context.
+Expand source details for the feed, original fetch time, quality grade, and fallback attribution. The chart surfaces coverage and backend warnings. Company context loads the latest available company headlines, related stories, and fundamentals with the page. Each section retains its own sources and coverage. Pine and visual rules evaluate the selected research window. Candles loaded by scrolling add chart context.
 
 ## Pine scripts and indicators
 
@@ -40,7 +48,13 @@ Open **Strategy builder** and paste a Pine v5 or v6 script into the editor. Sele
 
 The Pine interpreter supports common calculations, plots, and market entries and closes. The editor reports unsupported syntax with a line number. **Visual rules** opens the rule builder used in the workflow below.
 
-Use **Indicators** on either chart to select multiple studies. The catalog is loaded at runtime from `data/indicators.json`. Set `ATS_INDICATOR_CATALOG` in the frontend server environment to use another readable JSON file. In Docker, make that file available inside the frontend container. New catalog entries can reuse an existing `study` calculation with different defaults. Set `defaultVisible` for studies to show on first use or after Reset. A new calculation belongs in `lib/research/studies.ts`. Volume Profile estimates volume at price by spreading each candle’s volume across its high–low range.
+Use **Indicators** on either chart to select studies. Open settings from a selected indicator’s chip to change **Inputs**, **Style**, or **Visibility**. The chart applies changes when you click **Apply**. Preferences are saved per browser and shared between the Market Workbench and Strategy Builder. **Reset defaults** restores the catalog settings after you apply it.
+
+## Documentation
+
+- [How indicators work](../docs/indicators.md): data flow, calculations, settings, adding and upgrading.
+- [Formulas and chart rendering](docs/formulas-and-rendering.md): the formula functions and the frontend code behind them.
+- [Indicator verification ledger](docs/indicator-audit.md): what has been checked and where each indicator differs from TradingView.
 
 ## Try the visual-rule workflow
 
@@ -77,4 +91,4 @@ Validation uses consecutive complete candles through the configured holding hori
 - `modules/` contains the research screens and navigation registry. `lib/research/` contains the shared rule evaluator and browser version store.
 - `components/` supplies the shared workspace, instrument lookup and research-window controls.
 
-Run `npm test`, `npm run typecheck`, and `npm run build` in this directory. To exercise both MCP transports against Compose, run `PYTHONPATH=src .venv/bin/python scripts/smoke_mcp.py` from the repository root.
+Run `npm test`, `npm run typecheck`, and `npm run build` in this directory. To exercise both MCP transports against Compose, see the [backend guide](../backend/README.md).

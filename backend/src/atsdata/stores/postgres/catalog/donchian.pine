@@ -1,0 +1,7 @@
+indicator("Donchian", overlay=true)
+top = ta.highest(high, length)
+bottom = ta.lowest(low, length)
+plot((top + bottom) / 2, "Donchian", offset=offset)
+upper = plot(top, "Upper", color=#345dd5, offset=offset)
+lower = plot(bottom, "Lower", color=#087d70, offset=offset)
+fill(upper, lower, color=#8956ac14, title="Background")

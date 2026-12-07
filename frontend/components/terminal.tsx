@@ -7,8 +7,6 @@ import Sidebar from './sidebar';
 import dynamic from 'next/dynamic';
 import {
   ArrowUpRight,
-  ChevronRight,
-  Layers3,
   PanelLeft,
   Search,
   X,
@@ -119,34 +117,26 @@ export default function Terminal({
       />
       <main>
         <header className="topbar">
-          <div className="crumb">
+          <div className="pagetitle">
             <button
               className="mobile-toggle iconicon"
               onClick={() => setMobile(!mobile)}
               aria-label="Open navigation"
             >
-              <PanelLeft size={20} />
+              <PanelLeft />
             </button>
-            <Layers3 size={15} />
-            <span>Workspace</span>
-            <ChevronRight size={13} />
-            <strong>{tool === 'workbench' ? 'Workbench' : meta.label}</strong>
+            <h1>{meta.label}</h1>
+            <p>{meta.description}</p>
           </div>
           {tool !== 'validation' && (
             <button className="searchbtn" onClick={() => open('search')}>
-              <Search size={15} />
+              <Search />
               <span>Find instrument</span>
               <kbd>⌘ K</kbd>
             </button>
           )}
         </header>
         <div className="maincontent" aria-busy={pending}>
-          <div className="heading">
-            <div>
-              <h1>{meta.label}</h1>
-              <p>{meta.description}</p>
-            </div>
-          </div>
           {invalid && (
             <p className="notice">
               The requested session was invalid. Showing the default research window.
@@ -212,7 +202,7 @@ export default function Terminal({
                 aria-label="Close dialog"
                 onClick={() => setDialog(null)}
               >
-                <X size={18} />
+                <X />
               </button>
             </div>
             {dialog === 'search' ? (
@@ -228,7 +218,7 @@ export default function Terminal({
                     <input
                       autoFocus
                       id="symbol"
-                      placeholder="Enter a ticker, e.g. AAPL"
+                      placeholder="AAPL"
                       value={term}
                       onChange={(e) => setTerm(e.target.value)}
                     />
@@ -240,12 +230,11 @@ export default function Terminal({
                     .filter(([symbol, name]) =>
                       (symbol + ' ' + name).toLowerCase().includes(term.trim().toLowerCase()),
                     )
-                    .map(([symbol, name, color]) => (
+                    .map(([symbol, name]) => (
                       <button key={symbol} onClick={() => search(symbol)}>
-                        <span className={'monogram ' + color}>{symbol[0]}</span>
                         <b>{symbol}</b>
                         <span>{name}</span>
-                        <ArrowUpRight size={15} />
+                        <ArrowUpRight />
                       </button>
                     ))}
                 </div>
