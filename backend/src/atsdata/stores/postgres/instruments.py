@@ -31,15 +31,22 @@ class Instruments:
         as_of = as_of or date.today()
         with connect() as conn:
             exact = conn.execute(
-                """SELECT DISTINCT i.record FROM instruments i LEFT JOIN instrument_identifier x
-              USING(instrument_id) WHERE i.instrument_id=%s OR upper(i.ticker)=upper(%s) OR
-              (upper(x.id_value)=upper(%s) AND (%s::date IS NULL OR
-                (x.valid_from IS NULL OR x.valid_from<=%s::date) AND (x.valid_to IS NULL OR x.valid_to>%s::date)))""",
+                """WITH matches AS (
+                SELECT DISTINCT i.instrument_id FROM instruments i LEFT JOIN instrument_identifier x
+                USING(instrument_id) WHERE i.instrument_id=%s OR upper(i.ticker)=upper(%s) OR
+                (upper(x.id_value)=upper(%s) AND (%s::date IS NULL OR
+                  (x.valid_from IS NULL OR x.valid_from<=%s::date) AND (x.valid_to IS NULL OR x.valid_to>%s::date)))
+              ) SELECT DISTINCT canonical.record FROM matches m
+              LEFT JOIN instrument_identity_alias a ON a.alias_id=m.instrument_id
+              JOIN instruments canonical ON canonical.instrument_id=COALESCE(a.canonical_id,m.instrument_id)""",
                 (query, query, query, as_of, as_of, as_of),
             ).fetchall()
             if not exact:
                 exact = conn.execute(
-                    "SELECT record FROM instruments WHERE name ILIKE %s ORDER BY ticker LIMIT 20",
+                    """SELECT DISTINCT canonical.record FROM instruments i
+                    LEFT JOIN instrument_identity_alias a ON a.alias_id=i.instrument_id
+                    JOIN instruments canonical ON canonical.instrument_id=COALESCE(a.canonical_id,i.instrument_id)
+                    WHERE i.name ILIKE %s LIMIT 20""",
                     ("%" + query + "%",),
                 ).fetchall()
         return [Instrument.model_validate(r["record"]) for r in exact]

@@ -20,6 +20,7 @@ async def run():
     live = LiveState()
     stream = AlpacaStream(os.environ["ALPACA_KEY_ID"], os.environ["ALPACA_SECRET_KEY"])
     aggregate = MinuteAggregator(service.calendar)
+    instrument_calendars = {}
     bus = EventBus()
     disconnected = None
     delay = 1
@@ -82,7 +83,12 @@ async def run():
                         if kind == "quotes":
                             live.save_quote(sid, tick)
                         else:
-                            key = aggregate.trade(tick)
+                            if sid not in instrument_calendars:
+                                instrument, _ = service.instrument(sid)
+                                if not instrument:
+                                    continue
+                                instrument_calendars[sid] = service.instrument_calendar(instrument)
+                            key = aggregate.trade(tick, instrument_calendars[sid])
                             if key:
                                 bar = aggregate.in_progress(key, now)
                                 if bar:

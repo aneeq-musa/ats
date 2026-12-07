@@ -12,13 +12,13 @@ class MinuteAggregator:
         self.open: dict[tuple, dict] = {}
         self.last_emit: dict[tuple, datetime] = {}
 
-    def trade(self, tick):
+    def trade(self, tick, calendar=None):
         ts = datetime.fromisoformat(tick["ts"])
         minute = ts.replace(second=0, microsecond=0)
         from zoneinfo import ZoneInfo
 
         day = ts.astimezone(ZoneInfo("America/New_York")).date()
-        bounds = self.calendar.bounds(day)
+        bounds = (calendar or self.calendar).bounds(day)
         if not bounds or not bounds.start <= ts < bounds.end:
             return None
         key = (tick["instrument_id"], minute)

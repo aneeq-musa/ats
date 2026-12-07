@@ -30,9 +30,13 @@ The API is at `http://127.0.0.1:8000`; `/health` is unauthenticated. REST and HT
 
 Open the [research terminal](http://127.0.0.1:3000) after Compose starts. See the [frontend guide](frontend/README.md) for intervals, strategy modules, and verification.
 
-The services are `postgres`, `app`, `worker`, `frontend`, and exactly one `gateway`. The worker runs separate P0/P1/P2/P3 processes and one scheduler. Postgres owns queue deduplication, shared rate reservations, budgets and gateway ownership. Bars live in `data/parquet`; Postgres uses the named `pgdata` volume. Do not scale the gateway.
+For the local Data Center, see the [ATS-dashboard guide](ATS-dashboard/README.md). Its inventory is read-only, while reviewed instrument addition and guarded deletion change the registry. Before merging this branch into another installation, follow the [upgrade and fresh-start handoff](docs/UPGRADE-AND-FRESH-START.md), including the backup and deletion limitations.
 
-Queries can return `PENDING` with job IDs. Cold overview returns reference and hydration progress; use `data_status`/`job_status` while jobs fill data. AAPL full daily history fits one measured page; the local recorded hydration test finishes in seconds. Live vendor latency is not a promised SLA. Minute hydration proceeds newest first in the background. The ten-symbol universe controls scheduled daily maintenance; it is not an input whitelist.
+The [instrument and provider identity guide](docs/PROPOSED-INSTRUMENT-PROVIDER-IDENTITY.md) describes the locally activated AAPL link, provider-aware bar reads, and remaining limitations.
+
+The services are `postgres`, `app`, `worker`, `frontend`, `gateway`, and `delayed-sip`. The worker runs separate P0/P1/P2/P3 processes and one scheduler. Postgres owns queue deduplication, shared rate reservations, budgets and gateway ownership. Bars live in `data/parquet`; Postgres uses the named `pgdata` volume. Do not scale either gateway.
+
+Queries can return `PENDING` with job IDs. Use `data_status`/`job_status` while jobs fill data. Live vendor latency is not a promised SLA. Scheduled instruments require an approved Alpaca asset mapping; add instruments through the Data Center rather than relying on the legacy universe list. See the [recovery status and remaining work](docs/ALPACA-MARKET-DATA-RECOVERY.md).
 
 ## Connect to Claude Desktop
 

@@ -35,6 +35,7 @@ class BarsRequest(InstrumentRequest):
     timezone: str = "America/New_York"
     adjustment: Literal["RAW", "SPLIT", "SPLIT_DIVIDEND"] = "RAW"
     feed: Literal["SIP", "IEX", "MULTI_VENUE_PARTIAL", "UNKNOWN"] = "SIP"
+    provider: str | None = Field(default=None, description="Explicit bar provider; never silently replaced when specified.")
     max_wait_ms: int = Field(default=2000, ge=0, le=30000)
     include_when_issued: bool = False
     min_quality: str | None = None

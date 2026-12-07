@@ -50,6 +50,16 @@ services:
     volumes: ["./data/parquet:/data/parquet"]
     depends_on:
       postgres: {condition: service_healthy}
+  delayed-sip:
+    build: ./backend
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    env_file: .env
+    environment: *appenv
+    command: ["python", "-m", "atsdata.realtime.delayed_sip"]
+    restart: unless-stopped
+    volumes: ["./data/parquet:/data/parquet"]
+    depends_on:
+      postgres: {condition: service_healthy}
   frontend:
     build: ./frontend
     environment:

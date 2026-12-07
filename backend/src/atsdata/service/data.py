@@ -48,12 +48,14 @@ class DataService:
 
     def instrument(self, query, as_of=None):
         result = self.resolver.resolve(query, as_of)
-        if result["status"] == "not_found" and self.enrich:
-            self.enrich(query)
-            result = self.resolver.resolve(query, as_of)
         if result["status"] != "resolved":
             return None, result
         return result["instrument"], result
+
+    def instrument_calendar(self, instrument):
+        if hasattr(self.calendar, 'for_exchange'):
+            return self.calendar.for_exchange(instrument.get('primary_exchange'))
+        return self.calendar
 
     def envelope(
         self,
@@ -159,6 +161,7 @@ class DataService:
         i, result = self.instrument(instrument)
         if not i:
             return self.envelope(result, status="UNAVAILABLE")
+        calendar = self.instrument_calendar(i)
         now = datetime.now(UTC) - timedelta(minutes=20)
         start = max(
             date(2016, 1, 4),
@@ -166,7 +169,7 @@ class DataService:
         )
         closed = [
             s
-            for s in self.calendar.sessions((now - timedelta(days=14)).date(), now.date())
+            for s in calendar.sessions((now - timedelta(days=14)).date(), now.date())
             if s.end <= now
         ]
         daily_end = closed[-1].end.isoformat() if closed else now.date().isoformat()
@@ -196,8 +199,11 @@ class DataService:
                         {"instrument": i["instrument_id"], "dataset": dataset},
                     )
                 )
+            # Initial minute history deliberately starts no earlier than 2023-01-03;
+            # daily history and corporate actions retain their own earlier boundary.
+            minute_start = max(start, date(2023, 1, 3))
             for chunk in reversed(
-                list(monthly_chunks(parse_time(start.isoformat(), i["timezone"]), now))
+                list(monthly_chunks(parse_time(minute_start.isoformat(), i["timezone"]), now))
             ):
                 jobs.append(
                     self.queue.enqueue(
@@ -214,7 +220,8 @@ class DataService:
                 )
         return self.envelope({"status": "PENDING", "job_ids": jobs}, i, status="PENDING", jobs=jobs)
 
-    def _fetch(self, i, key, window):
+    def _fetch(self, i, key, window, provider_explicit=False):
+        calendar = self.instrument_calendar(i)
         def perform():
             # Recheck under shared single-flight lock after another caller might have filled it.
             if not self.ledger.missing(key, window.start, window.end):
@@ -231,13 +238,30 @@ class DataService:
             ]
             if recent_partial:
                 return
-            provider = self.bars.for_feed(key.feed) if hasattr(self.bars, "for_feed") else self.bars
+            provider = (self.bars.for_feed(key.feed, key.provider_id, provider_explicit)
+                        if hasattr(self.bars, "choose_provider") else
+                        self.bars.for_feed(key.feed) if hasattr(self.bars, "for_feed") else self.bars)
+            provider_options = {}
+            if hasattr(provider, "providers") and hasattr(self, "provider_mappings"):
+                from atsdata.service.provider_identity import provider_identifier
+
+                provider_options["provider_symbols"] = {
+                    name: provider_identifier(self, i, name) for name in provider.providers
+                }
+            if hasattr(provider, 'providers'):
+                provider_options['calendar'] = calendar
+            elif hasattr(provider, 'calendar'):
+                from copy import copy
+                provider = copy(provider)
+                provider.calendar = calendar
             rows = provider.fetch_bars(
-                i["ticker"], i["instrument_id"], key.timeframe, window.start, window.end
+                i["ticker"], i["instrument_id"], key.timeframe, window.start, window.end,
+                **provider_options,
             )
-            if key.timeframe == "1m" and minute_holes(self.calendar, window, rows):
+            if key.timeframe == "1m" and minute_holes(calendar, window, rows):
                 repeated = provider.fetch_bars(
-                    i["ticker"], i["instrument_id"], key.timeframe, window.start, window.end
+                    i["ticker"], i["instrument_id"], key.timeframe, window.start, window.end,
+                    **provider_options,
                 )
                 rows = list({r.ts: r for r in [*rows, *repeated]}.values())
             for row in rows:
@@ -248,7 +272,7 @@ class DataService:
             now = datetime.now(UTC)
             recent = [
                 s
-                for s in self.calendar.sessions((now - timedelta(days=14)).date(), now.date())
+                for s in calendar.sessions((now - timedelta(days=14)).date(), now.date())
                 if s.end <= now
             ]
             cut = recent[-1].start if recent else now
@@ -278,7 +302,7 @@ class DataService:
                     empty_reason=None if rows else "UNEXPLAINED",
                 )
             if key.timeframe == "1m":
-                for hole in minute_holes(self.calendar, window, rows):
+                for hole in minute_holes(calendar, window, rows):
                     verified = any(
                         parse_time(h["start"], "UTC") <= hole.start
                         and parse_time(h["end"], "UTC") >= hole.end
@@ -312,6 +336,7 @@ class DataService:
         as_of=None,
         timezone="America/New_York",
         feed="SIP",
+        provider=None,
         max_wait_ms=2000,
         include_when_issued=False,
         min_quality=None,
@@ -321,13 +346,25 @@ class DataService:
         i, result = self.instrument(instrument, parse_time(as_of, timezone) if as_of else None)
         if not i:
             return self.envelope(result, status="UNAVAILABLE")
+        calendar = self.instrument_calendar(i)
         a, b = parse_time(start, timezone), parse_time(end, timezone)
         if b <= a:
             raise ValueError("end must follow start")
         if fill is not None:
             raise ValueError("forward filling is not implemented; no rows have been filled")
         tf = canonical_timeframe(timeframe)
-        key = CoverageKey(instrument_id=i["instrument_id"], dataset="bars", timeframe=tf, feed=feed)
+        selected_provider = provider or (self.bars.choose_provider(feed)
+                                         if hasattr(self.bars, "choose_provider") else self.bars.id)
+        if not selected_provider:
+            return self.envelope([], i, status="UNAVAILABLE", warnings=[{
+                "code": "FEED_UNAVAILABLE", "message": "No enabled provider supports the requested feed."}])
+        if (hasattr(self.bars, "supports_provider") and
+                not self.bars.supports_provider(feed, selected_provider)):
+            return self.envelope([], i, status="UNAVAILABLE", warnings=[{
+                "code": "FEED_UNAVAILABLE", "message": "The requested provider does not support this feed."}])
+        key = CoverageKey(instrument_id=i["instrument_id"], dataset="bars", timeframe=tf,
+                          feed=feed, provider_id=selected_provider)
+        explicit_choice = kwargs.get("provider_explicit", provider is not None)
         effective_end = b
         suspended = [
             e["effective_from"]
@@ -337,7 +374,7 @@ class DataService:
         if suspended:
             effective_end = min(b, parse_time(min(suspended), i["timezone"]))
         windows = trading_windows(
-            self.calendar,
+            calendar,
             a,
             effective_end,
             tf,
@@ -354,6 +391,7 @@ class DataService:
                 if s["dataset"] == "bars"
                 and s["timeframe"] == tf
                 and s["feed"] == feed
+                and s["provider_id"] == selected_provider
                 and s["status"] in ("COMPLETE", "EMPTY_CONFIRMED")
                 and (not s["volatile_until"] or s["volatile_until"] > datetime.now(UTC))
             ]
@@ -405,6 +443,7 @@ class DataService:
                 for r in self.ledger.summary(i["instrument_id"])
                 if r["status"] == "PARTIAL"
                 and r["feed"] == feed
+                and r["provider_id"] == selected_provider
                 and r["timeframe"] == tf
                 and (datetime.now(UTC) - r["fetched_at"]).total_seconds() < 86400
             ]
@@ -422,7 +461,7 @@ class DataService:
                 and (tf == "1d" or (span.end - span.start).total_seconds() <= 6 * 86400)
             ):
                 try:
-                    self._fetch(i, key, span)
+                    self._fetch(i, key, span, explicit_choice)
                 except HistoryNotAvailable:
                     warnings.append(
                         {
@@ -443,6 +482,8 @@ class DataService:
                                 "start": chunk.start.isoformat(),
                                 "end": chunk.end.isoformat(),
                                 "feed": feed,
+                                "provider": selected_provider,
+                                "provider_explicit": explicit_choice,
                             },
                         )
                     )
@@ -499,7 +540,7 @@ class DataService:
             spun = {}
             for action in action_rows:
                 ex = date.fromisoformat(action["ex_date"])
-                preceding = self.calendar.sessions(ex - timedelta(days=14), ex - timedelta(days=1))
+                preceding = calendar.sessions(ex - timedelta(days=14), ex - timedelta(days=1))
                 prior = [
                     r
                     for r in all_daily
@@ -525,7 +566,7 @@ class DataService:
                         if child_rows:
                             spun[ex] = child_rows[-1].close
             rows = adjust(rows, action_rows, adjustment, previous, spun)
-        rows = aggregate(rows, timeframe, self.calendar.bounds)
+        rows = aggregate(rows, timeframe, calendar.bounds)
         pit_limited = bool(pit and not rows and self.store.read(key, a, b))
         if pit_limited:
             warnings.append(
@@ -540,6 +581,7 @@ class DataService:
             if s["dataset"] == "bars"
             and s["timeframe"] == tf
             and s["feed"] == feed
+            and s["provider_id"] == selected_provider
             and s["start"] < b
             and s["end"] > a
         ]
@@ -644,6 +686,7 @@ class DataService:
                 "end": b.isoformat(),
                 "timezone": timezone,
                 "timeframe": timeframe,
+                "provider": selected_provider,
                 "adjustment": adjustment,
                 "as_of": as_of,
                 "adjustment_notes": "raw; split old/new; dividend 1-D/prior raw close; spin-off when-issued close",
@@ -703,6 +746,12 @@ class DataService:
             if i.get("listing_date")
             else None,
         }
+        if hasattr(self, "provider_mappings"):
+            data["provider_mappings"] = [
+                {key: value.isoformat() if isinstance(value, (date, datetime)) else value
+                 for key, value in mapping.items()}
+                for mapping in self.provider_mappings.for_instrument(i["instrument_id"])
+            ]
         if dataset in (None, "bars"):
             bar_bounds: dict[str, dict] = {}
             for bounds in self.store.oldest_bars(i["instrument_id"]):
@@ -720,6 +769,7 @@ class DataService:
                     "status": row["status"],
                     "quality_grade": row["quality_grade"],
                     "feed": row["feed"],
+                    "provider": row["provider_id"],
                 }
             )
             if row["empty_reason"]:

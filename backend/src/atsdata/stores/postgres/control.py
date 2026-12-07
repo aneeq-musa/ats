@@ -141,7 +141,15 @@ class ProviderControl:
                 None,
             )
             if remaining == "0":
+                reset = next((v for k, v in headers.items()
+                              if k.lower() in ('x-ratelimit-reset', 'x-rate-limit-reset')), None)
+                try:
+                    reset_at = datetime.fromtimestamp(float(reset), UTC)
+                    if reset_at <= datetime.now(UTC):
+                        reset_at = datetime.now(UTC) + timedelta(seconds=60)
+                except (TypeError, ValueError, OverflowError, OSError):
+                    reset_at = datetime.now(UTC) + timedelta(seconds=60)
                 c.execute(
-                    "UPDATE provider_control SET next_call=GREATEST(next_call,now()+interval '60 seconds') WHERE provider_id=%s",
-                    (provider,),
+                    "UPDATE provider_control SET next_call=GREATEST(next_call,%s) WHERE provider_id=%s",
+                    (reset_at, provider),
                 )

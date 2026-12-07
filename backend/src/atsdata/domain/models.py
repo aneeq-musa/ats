@@ -32,6 +32,8 @@ class Instrument(BaseModel):
     cik: str | None = None
     country: str | None = None
     currency: str | None = None
+    tick_size: float | None = None
+    tick_size_source: str | None = None
     sector: str | None = None
     industry: str | None = None
     taxonomy: str | None = None
@@ -102,6 +104,7 @@ class CoverageKey(BaseModel):
     timeframe: str = ""
     adjustment: str = "RAW"
     feed: str = "UNKNOWN"
+    provider_id: str = "alpaca"
 
 
 class ProviderError(Exception):

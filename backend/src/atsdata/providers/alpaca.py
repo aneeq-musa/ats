@@ -62,6 +62,7 @@ class AlpacaBars:
         )
         rows = []
         seen_tokens = set()
+        day_windows = {}
         while True:
             payload = self.transport(
                 "alpaca", "GET", "https://data.alpaca.markets/v2/stocks/bars", params=params
@@ -70,12 +71,32 @@ class AlpacaBars:
                 ts = datetime.fromisoformat(raw["t"].replace("Z", "+00:00"))
                 day = ts.astimezone(__import__("zoneinfo").ZoneInfo("America/New_York")).date()
                 session: TimeRange | None = self.calendar.bounds(day)
-                if session is None:
-                    continue
                 if timeframe == "1d":
+                    if session is None:
+                        continue
                     ts = session.start
-                elif not session.start <= ts < session.end:
+                    session_label = 'REGULAR'
+                elif hasattr(self.calendar, 'intraday_sessions'):
+                    if day not in day_windows:
+                        day_windows[day] = self.calendar.intraday_sessions(day, day + timedelta(days=1))
+                    if not any(w.start <= ts < w.end for w in day_windows[day]):
+                        continue
+                    local = ts.astimezone(ZoneInfo('America/New_York'))
+                    if local.hour >= 21:
+                        day += timedelta(days=1)
+                        session_label = 'OVERNIGHT'
+                    elif local.hour < 4:
+                        session_label = 'OVERNIGHT'
+                    elif session and ts < session.start:
+                        session_label = 'PRE'
+                    elif session and ts >= session.end:
+                        session_label = 'POST'
+                    else:
+                        session_label = 'REGULAR'
+                elif session is None or not session.start <= ts < session.end:
                     continue
+                else:
+                    session_label = 'REGULAR'
                 if not start <= ts < end:
                     continue
                 rows.append(
@@ -84,6 +105,7 @@ class AlpacaBars:
                         timeframe=timeframe,
                         ts=ts,
                         session_date=day,
+                        session=session_label,
                         open=raw["o"],
                         high=raw["h"],
                         low=raw["l"],
@@ -93,7 +115,7 @@ class AlpacaBars:
                         trade_count=raw.get("n"),
                         feed=Feed(self.feed),
                         source=self.id,
-                        volume_scope="ALL_HOURS" if timeframe == "1d" else "REGULAR",
+                        volume_scope="ALL_HOURS" if timeframe == "1d" else session_label,
                         event_time=ts,
                         available_at=ts + timedelta(minutes=1)
                         if timeframe == "1m"

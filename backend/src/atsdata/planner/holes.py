@@ -21,4 +21,8 @@ def minute_holes(calendar, window, rows):
             holes[-1].end = ts + timedelta(minutes=1)
         else:
             holes.append(TimeRange(start=ts, end=ts + timedelta(minutes=1)))
-    return holes
+    # Ignore only a single minute bounded by observed bars on both sides.
+    # At a request boundary the adjacent minute may be missing too, so keep it
+    # unverified rather than silently treating part of a longer gap as isolated.
+    return [hole for hole in holes if hole.end - hole.start >= timedelta(minutes=2)
+            or hole.start - timedelta(minutes=1) not in present or hole.end not in present]
