@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import threading
 import time
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -16,8 +17,6 @@ DISCOVERY_WORKER = Path(__file__).with_name('discovery_worker.py')
 catalog_lock = threading.Lock()
 catalog = {'assets': [], 'at': 0}
 previews = {}
-gap_cache = {}
-gap_cache_lock = threading.Lock()
 
 
 def discovery_call(operation, payload):
@@ -177,6 +176,60 @@ LEFT JOIN instrument_identity_alias a ON a.alias_id=i.instrument_id;
 COMMIT;
 """
 
+CHART_INSTRUMENTS_SQL = r"""
+BEGIN READ ONLY;
+SET LOCAL statement_timeout = '30s';
+SELECT coalesce(jsonb_agg(jsonb_build_object('id',instrument_id,'ticker',ticker,'name',name)
+  ORDER BY ticker), '[]'::jsonb) FROM instruments;
+COMMIT;
+"""
+
+QUARANTINE_SQL = r"""
+BEGIN READ ONLY;
+SET LOCAL statement_timeout = '30s';
+SELECT coalesce(jsonb_agg(to_jsonb(q) ORDER BY q.created_at DESC), '[]') FROM (
+  SELECT qu.id, qu.created_at, qu.dataset, qu.provider_id, qu.reason, qu.payload,
+    coalesce(i.ticker, qu.instrument_id) AS ticker
+  FROM quarantine qu LEFT JOIN instruments i ON i.instrument_id = qu.instrument_id
+  WHERE qu.resolution IS NULL
+  ORDER BY qu.created_at DESC
+  LIMIT 500
+) q;
+COMMIT;
+"""
+
+FAILED_JOBS_SQL = r"""
+BEGIN READ ONLY;
+SET LOCAL statement_timeout = '30s';
+SELECT coalesce(jsonb_agg(to_jsonb(j) ORDER BY j.updated_at DESC), '[]') FROM (
+  SELECT j.id, j.kind, j.updated_at, j.created_at, j.attempts, j.error, j.payload->>'dataset' AS dataset,
+    coalesce(i.ticker, j.payload->>'instrument') AS instrument
+  FROM jobs j LEFT JOIN instruments i ON i.instrument_id = j.payload->>'instrument'
+  WHERE j.state = 'FAILED' AND j.updated_at >= now() - interval '24 hours'
+  ORDER BY j.updated_at DESC
+  LIMIT 500
+) j;
+COMMIT;
+"""
+
+NEWS_SQL = r"""
+BEGIN READ ONLY;
+SET LOCAL statement_timeout = '30s';
+SELECT coalesce(jsonb_agg(to_jsonb(n)), '[]') FROM (
+  SELECT r.id, r.ingested_at, r.provider_id,
+    r.payload->>'headline' AS headline, r.payload->>'summary' AS summary,
+    r.payload->>'publisher' AS publisher, r.payload->>'url' AS url,
+    r.payload->>'published_at' AS published_at,
+    coalesce(i.ticker, r.instrument_id) AS ticker,
+    coalesce(r.payload->'related_symbols', '[]'::jsonb) AS related_symbols
+  FROM records r LEFT JOIN instruments i ON i.instrument_id = r.instrument_id
+  WHERE r.dataset = 'news'
+  ORDER BY r.ingested_at DESC
+  LIMIT 1000
+) n;
+COMMIT;
+"""
+
 HEALTH_SQL = r"""
 BEGIN READ ONLY;
 SET LOCAL statement_timeout = '30s';
@@ -278,11 +331,14 @@ SELECT coalesce(jsonb_agg(jsonb_build_object('id',i.instrument_id,'ticker',i.tic
  'ledger_rows',k.ledger_rows,'intervals',k.intervals,'attention_intervals',k.attention_intervals,
  'statuses',k.statuses,'qualities',k.qualities,'coverage_start',k.coverage_start,'coverage_end',k.coverage_end,
  'last_verified',k.last_verified,'file_rows',f.file_rows,'files',f.files,'first_bar',f.first_bar,'last_bar',f.last_bar,
- 'issues',coalesce(e.recent,'[]'::jsonb),'issue_total',coalesce(e.total,0))
+ 'issues',coalesce(e.recent,'[]'::jsonb),'issue_total',coalesce(e.total,0),
+ 'quality_total',coalesce(q.quality_total,0),'gap_total',coalesce(q.gap_total,0),
+ 'quality_checked_at',q.updated_at)
  ORDER BY i.ticker,i.instrument_id,k.feed,k.timeframe), '[]'::jsonb)
 FROM instruments i JOIN ledger k USING(instrument_id)
 LEFT JOIN files f USING(instrument_id,timeframe,feed)
-LEFT JOIN issues e USING(instrument_id,timeframe,feed,provider_id,adjustment);
+LEFT JOIN issues e USING(instrument_id,timeframe,feed,provider_id,adjustment)
+LEFT JOIN quality_checks q USING(instrument_id,timeframe,feed,provider_id,adjustment);
 COMMIT;
 """
 
@@ -290,7 +346,7 @@ COMMIT;
 def query(sql):
     result = subprocess.run(
         ["docker", "compose", "exec", "-T", "postgres", "psql", "-X", "-q", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-U", "ats", "-d", "ats"],
-        input=sql, text=True, capture_output=True, cwd=ROOT, timeout=40, check=True,
+        input=sql, text=True, encoding="utf-8", capture_output=True, cwd=ROOT, timeout=40, check=True,
     )
     return json.loads(result.stdout)
 
@@ -443,24 +499,19 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         parsed=urlsplit(self.path)
-        if parsed.path == '/api/gaps':
+        if parsed.path == '/api/quality-detail':
             expected=f'127.0.0.1:{self.server.server_port}'
             if self.headers.get('Host') != expected or self.headers.get('X-ATS-Local') != '1':
                 return self.send(403,'application/json',b'{"error":"Invalid request origin."}')
             try:
                 params=parse_qs(parsed.query)
-                values={key:params.get(key,[''])[0] for key in ('id','timeframe','feed','provider','adjustment','page')}
-                if not re.fullmatch(r'[0-9A-HJKMNP-TV-Z]{26}',values['id']) or not all(re.fullmatch(r'[A-Za-z0-9_\-]{1,40}',values[key]) for key in ('timeframe','feed','provider','adjustment')) or not re.fullmatch(r'\d{1,7}',values['page']):
-                    raise ValueError('Invalid gap request')
-                key=tuple(values[k] for k in ('id','timeframe','feed','provider','adjustment'))
-                page=int(values['page'])
-                with gap_cache_lock:
-                    if key not in gap_cache:
-                        result=discovery_call('gaps',{**values,'_all':True})
-                        if len(gap_cache)>=100: gap_cache.pop(next(iter(gap_cache)))
-                        gap_cache[key]=result
-                    snapshot=gap_cache[key]
-                    data={**snapshot,'page':page,'items':snapshot['items'][page*25:(page+1)*25]}
+                values={key:params.get(key,[''])[0] for key in ('id','timeframe','feed','provider','adjustment','page','kind')}
+                if (not re.fullmatch(r'[0-9A-HJKMNP-TV-Z]{26}',values['id'])
+                        or not all(re.fullmatch(r'[A-Za-z0-9_\-]{1,40}',values[key]) for key in ('timeframe','feed','provider','adjustment'))
+                        or not re.fullmatch(r'\d{1,7}',values['page'])
+                        or values['kind'] not in ('quality','gap')):
+                    raise ValueError('Invalid quality-detail request')
+                data=discovery_call('quality_detail',values)
                 return self.send(200,'application/json',json.dumps(data).encode())
             except (ValueError,RuntimeError,OSError,subprocess.SubprocessError) as exc:
                 return self.send(503,'application/json',json.dumps({'error':str(exc)}).encode())
@@ -478,15 +529,52 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200,'application/json',json.dumps({'assets':matches[:50]}).encode())
             except (OSError,RuntimeError,subprocess.SubprocessError) as exc:
                 return self.send(503,'application/json',json.dumps({'error':str(exc)}).encode())
+        if parsed.path == '/api/chart/instruments':
+            try:
+                return self.send(200, 'application/json', json.dumps({'instruments': query(CHART_INSTRUMENTS_SQL)}).encode())
+            except (OSError, subprocess.SubprocessError, ValueError):
+                return self.send(503, 'application/json', b'{"error":"Database unavailable or query failed."}')
+        if parsed.path == '/api/news':
+            try:
+                return self.send(200, 'application/json', json.dumps({'news': query(NEWS_SQL)}).encode())
+            except (OSError, subprocess.SubprocessError, ValueError):
+                return self.send(503, 'application/json', b'{"error":"Database unavailable or query failed."}')
+        if parsed.path == '/api/quarantine':
+            try:
+                return self.send(200, 'application/json', json.dumps({'quarantine': query(QUARANTINE_SQL)}).encode())
+            except (OSError, subprocess.SubprocessError, ValueError):
+                return self.send(503, 'application/json', b'{"error":"Database unavailable or query failed."}')
+        if parsed.path == '/api/failed-jobs':
+            try:
+                return self.send(200, 'application/json', json.dumps({'jobs': query(FAILED_JOBS_SQL)}).encode())
+            except (OSError, subprocess.SubprocessError, ValueError):
+                return self.send(503, 'application/json', b'{"error":"Database unavailable or query failed."}')
+        if parsed.path == '/api/chart/bars':
+            expected = f'127.0.0.1:{self.server.server_port}'
+            if self.headers.get('Host') != expected or self.headers.get('X-ATS-Local') != '1':
+                return self.send(403, 'application/json', b'{"error":"Invalid request origin."}')
+            try:
+                params = parse_qs(parsed.query)
+                values = {key: params.get(key, [''])[0] for key in ('id', 'timeframe', 'from', 'to')}
+                if not re.fullmatch(r'[0-9A-HJKMNP-TV-Z]{26}', values['id']) or values['timeframe'] not in ('1m', '1d'):
+                    raise ValueError('Invalid chart request')
+                datetime.fromisoformat(values['from']); datetime.fromisoformat(values['to'])
+                return self.send(200, 'application/json', json.dumps(discovery_call('chart_bars', values)).encode())
+            except (ValueError, RuntimeError, OSError, subprocess.SubprocessError) as exc:
+                return self.send(400, 'application/json', json.dumps({'error': str(exc)}).encode())
         if self.path == "/":
             return self.send(200, "text/html; charset=utf-8", PAGE.read_bytes())
         if self.path == "/app.js":
             return self.send(200, "text/javascript; charset=utf-8", PAGE.with_name("app.js").read_bytes())
+        if self.path == "/chart.js":
+            return self.send(200, "text/javascript; charset=utf-8", PAGE.with_name("chart.js").read_bytes())
+        if self.path == "/news.js":
+            return self.send(200, "text/javascript; charset=utf-8", PAGE.with_name("news.js").read_bytes())
+        if self.path == "/vendor/lightweight-charts.js":
+            return self.send(200, "text/javascript; charset=utf-8", (PAGE.parent / "vendor" / "lightweight-charts.js").read_bytes())
         if self.path in ("/api/instruments", "/api/health", "/api/bars", "/api/latest-market"):
             try:
                 if self.path == "/api/instruments":
-                    with gap_cache_lock:
-                        gap_cache.clear()
                     data = {"instruments": query(SQL), "bars": query(BARS_SQL),
                             "prices": latest_bar_prices(), "deletion": deletion_blockers()}
                 elif self.path == "/api/bars":
@@ -511,6 +599,10 @@ class Handler(BaseHTTPRequestHandler):
                         data["market_session"] = discovery_call('market', {})
                     except (ValueError, RuntimeError, OSError, subprocess.SubprocessError):
                         data["market_session"] = None
+                    try:
+                        data["next_scheduled_runs"] = discovery_call('next_scheduled_runs', {})
+                    except (ValueError, RuntimeError, OSError, subprocess.SubprocessError):
+                        data["next_scheduled_runs"] = None
                 payload = json.dumps(data).encode()
                 return self.send(200, "application/json", payload)
             except (OSError, subprocess.SubprocessError, ValueError):

@@ -81,6 +81,10 @@ def _handle(service, job):
             )
     elif job["kind"] == "hydrate":
         service.hydrate(p["instrument"])
+    elif job["kind"] == "quality_scan":
+        from atsdata.workers.quality import run
+
+        run(service, p.get("symbols"))
     elif job["kind"].startswith("refresh_"):
         from atsdata.workers.content import refresh
 
@@ -121,9 +125,17 @@ def run_pool(priorities):
             )
         except Exception as e:
             # Never persist exception messages: HTTP exceptions may contain credential URLs.
-            from atsdata.domain.models import ProviderError, ProviderUnavailable, QuotaExhausted, RateLimited
+            from atsdata.domain.models import (
+                PartialResponse,
+                ProviderError,
+                ProviderUnavailable,
+                QuotaExhausted,
+                RateLimited,
+            )
 
-            transient = isinstance(e, (RateLimited, ProviderUnavailable, OSError, TimeoutError))
+            transient = isinstance(
+                e, (RateLimited, ProviderUnavailable, OSError, TimeoutError, PartialResponse)
+            )
             if isinstance(e, QuotaExhausted):
                 service.queue.defer_quota(job['id'])
             else:

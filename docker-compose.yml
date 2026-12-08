@@ -60,6 +60,18 @@ services:
     volumes: ["./data/parquet:/data/parquet"]
     depends_on:
       postgres: {condition: service_healthy}
+  test:
+    build: ./backend
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    env_file: .env
+    environment:
+      <<: *appenv
+      DATABASE_URL: postgresql://ats:${POSTGRES_PASSWORD:-ats_local}@postgres:5432/ats_test
+    profiles: ["test"]
+    command: ["python", "-m", "pytest", "tests", "-q"]
+    volumes: ["./backend/tests:/app/tests"]
+    depends_on:
+      postgres: {condition: service_healthy}
   frontend:
     build: ./frontend
     environment:

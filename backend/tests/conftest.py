@@ -56,6 +56,14 @@ class RecordedTransport:
 def service(tmp_path):
     migrate()
     with connect() as c:
+        db_name = c.execute("SELECT current_database() AS name").fetchone()["name"]
+        if not db_name.endswith("_test"):
+            raise RuntimeError(
+                f"Refusing to run this fixture's TRUNCATE against database {db_name!r}: it does not "
+                "look like an isolated test database (expected a name ending in '_test'). This fixture "
+                "wipes instruments, coverage, jobs and records; run tests via 'docker compose --profile "
+                "test run --rm test', or otherwise point DATABASE_URL at a *_test database, not the live stack."
+            )
         c.execute(
             "TRUNCATE instruments,instrument_identifier,data_coverage,bar_files,jobs,records,quarantine,live_subscriptions,live_quotes,tick_windows,consumer_usage,audit,dataset_fetches CASCADE"
         )

@@ -153,6 +153,15 @@ CREATE TABLE IF NOT EXISTS reconciliation_metrics (
  id bigserial PRIMARY KEY, instrument_id text NOT NULL, feed text NOT NULL,
  max_close_bps double precision NOT NULL, compared integer NOT NULL, created_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS quality_checks (
+ instrument_id text NOT NULL, timeframe text NOT NULL, feed text NOT NULL,
+ provider_id text NOT NULL, adjustment text NOT NULL,
+ quality_total integer NOT NULL DEFAULT 0, gap_total integer NOT NULL DEFAULT 0,
+ quality_items jsonb NOT NULL DEFAULT '[]', gap_items jsonb NOT NULL DEFAULT '[]',
+ note text, last_coverage_id bigint NOT NULL DEFAULT 0, updated_at timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY(instrument_id,timeframe,feed,provider_id,adjustment)
+);
+ALTER TABLE quality_checks ADD COLUMN IF NOT EXISTS last_coverage_id bigint NOT NULL DEFAULT 0;
 CREATE INDEX IF NOT EXISTS audit_consumer_calls ON audit(consumer,created_at) WHERE provider_id IS NOT NULL;
 
 ALTER TABLE instruments ALTER COLUMN ticker DROP NOT NULL;
