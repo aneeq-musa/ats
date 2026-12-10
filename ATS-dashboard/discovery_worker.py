@@ -4,11 +4,9 @@ Runs inside ATS app container; JSON on stdin/stdout. Never logs provider credent
 """
 import json
 import sys
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
-from math import ceil
-from bisect import bisect_left, bisect_right
 
 import yaml
 from psycopg.types.json import Jsonb
@@ -138,132 +136,112 @@ def add(item):
     return {'instrument_id':sid,'ticker':symbol,'jobs':jobs,'minute_start':start.isoformat(),'daily_start':daily_start.isoformat(),'end':end.isoformat(),'sec_linked':bool(cik)}
 
 
-def collapse_minute_gaps(items):
-    """Combine adjacent ledger fragments before ignoring isolated minutes."""
-    reason='No stored bar; review trade activity'
-    other=[x for x in items if x['reason']!=reason]
-    gaps=sorted((x for x in items if x['reason']==reason),key=lambda x:datetime.fromisoformat(x['start']))
-    merged=[]
-    for gap in gaps:
-        if merged and datetime.fromisoformat(merged[-1]['end']) == datetime.fromisoformat(gap['start']):
-            merged[-1]['end']=gap['end']
-            merged[-1]['bars']+=gap['bars']
-            merged[-1]['minutes']+=gap['minutes']
-        else:
-            merged.append(dict(gap))
-    return other+[gap for gap in merged if gap['bars']>1]
-
-
 def gaps(payload):
-    sid=payload['id']; timeframe=payload['timeframe']; feed=payload['feed']
-    provider=payload['provider']; adjustment=payload['adjustment']
+    """Manual, on-demand full rescan (unlike the nightly job, not incremental).
+
+    Kept only for ad-hoc debugging via direct docker exec; the dashboard reads
+    pre-computed results from quality_checks instead of calling this.
+    """
+    from atsdata.workers.quality import scan_stream
     page=max(0,int(payload.get('page',0)))
-    if timeframe not in ('1m','1d') or adjustment != 'RAW':
-        raise ValueError('Validation is available for native 1m and 1d RAW bars only')
+    result=scan_stream(payload['id'],payload['timeframe'],payload['feed'],payload['provider'],payload['adjustment'])
+    gap_items=result['gap_items']
+    return {**result,'gap_items':gap_items if payload.get('_all') else gap_items[page*25:(page+1)*25],'page':page}
+
+
+def quality_detail(payload):
+    """Paginated read of one stream's stored quality/gap items; no rescan."""
+    page=max(0,int(payload.get('page',0)))
+    kind='quality_items' if payload.get('kind')=='quality' else 'gap_items'
     with connect() as c:
-        c.execute('SET TRANSACTION READ ONLY')
-        instrument=c.execute("SELECT record->>'primary_exchange' AS exchange,record->>'listing_date' AS listing FROM instruments WHERE instrument_id=%s",(sid,)).fetchone()
-        if not instrument: raise ValueError('Instrument not found')
-        rows=c.execute("""SELECT lower(covered) AS start_at,upper(covered) AS end_at
-            FROM data_coverage WHERE instrument_id=%s AND dataset='bars' AND timeframe=%s
-            AND feed=%s AND provider_id=%s AND adjustment=%s
-            ORDER BY lower(covered)""",(sid,timeframe,feed,provider,adjustment)).fetchall()
-        files=c.execute("""SELECT path FROM bar_files WHERE instrument_id=%s AND timeframe=%s
-            AND feed=%s AND superseded_by IS NULL""",(sid,timeframe,feed)).fetchall()
-        quarantined=c.execute("""SELECT payload->>'ts' AS ts,reason FROM quarantine
-            WHERE instrument_id=%s AND dataset='bars' AND provider_id=%s AND resolution IS NULL
-            AND payload->>'timeframe'=%s AND payload->>'feed'=%s""",(sid,provider,timeframe,feed)).fetchall()
-        stream=c.execute("""SELECT ts,payload FROM stream_bars WHERE instrument_id=%s AND feed=%s
-            AND %s='1m' AND %s='alpaca'""",(sid,feed,timeframe,provider)).fetchall()
-    import duckdb
-    paths=[r['path'] for r in files]
-    observations=[]
-    if paths:
-        with duckdb.connect() as db:
-            table=db.execute("""SELECT ts,open,high,low,close,volume FROM (
-                SELECT *,row_number() OVER(PARTITION BY ts ORDER BY
-                  (source_kind='HISTORICAL') DESC,revision DESC,ingested_at DESC) AS rn
-                FROM read_parquet(?,hive_partitioning=false,union_by_name=true)
-                WHERE source=?) WHERE rn=1 ORDER BY ts""",(paths,provider)).to_arrow_table()
-            observations=[(x['ts'],x['open'],x['high'],x['low'],x['close'],x['volume']) for x in table.to_pylist()]
-    stored_ts={x[0] for x in observations}
-    for row in stream:
-        p=row['payload']
-        if row['ts'] not in stored_ts and all(p.get(k) is not None for k in ('o','h','l','c','v')):
-            observations.append((row['ts'],p['o'],p['h'],p['l'],p['c'],p['v']))
-    observations.sort(key=lambda x:x[0])
-    cal=ExchangeCalendar().for_exchange(instrument['exchange'])
-    listing=date.fromisoformat(instrument['listing']) if instrument['listing'] else None
-    seen={x[0] for x in observations}; ordered_seen=sorted(ts for ts in seen if not ts.second and not ts.microsecond); items=[]
-    for item in quarantined:
-        if item['ts']:
-            items.append({'start':item['ts'],'end':item['ts'],'minutes':0,'bars':1,
-                          'reason':'Rejected bar: '+item['reason']})
-    if rows:
-        first_day=min(row['start_at'] for row in rows).date()-timedelta(days=1)
-        last_day=max(row['end_at'] for row in rows).date()+timedelta(days=1)
-        sessions=(cal.intraday_sessions(first_day,last_day) if timeframe=='1m'
-                  else cal.sessions(first_day,last_day))
-        ends=[x.end for x in sessions]
-    else:
-        sessions=[]; ends=[]
-    for row in rows:
-        start,end=row['start_at'],row['end_at']
-        index=bisect_right(ends,start)
-        while index<len(sessions) and sessions[index].start<end:
-            session=sessions[index]; index+=1
-            local_day=session.start.astimezone(ZoneInfo('America/New_York')).date()
-            if session.start.astimezone(ZoneInfo('America/New_York')).hour>=21:
-                local_day=session.end.astimezone(ZoneInfo('America/New_York')).date()
-            if listing and local_day<listing: continue
-            first=max(start,session.start); last=min(end,session.end)
-            if first>=last: continue
-            if timeframe=='1d':
-                if start <= session.start < end and session.start not in seen:
-                    items.append({'start':session.start.isoformat(),'end':session.end.isoformat(),
-                                  'minutes':(session.end-session.start).total_seconds()/60,'bars':1,'reason':'Daily bar not found'})
-                continue
-            cursor=first.replace(second=0,microsecond=0)
-            if cursor<first: cursor+=timedelta(minutes=1)
-            first_index=bisect_left(ordered_seen,cursor); last_index=bisect_left(ordered_seen,last)
-            for present in ordered_seen[first_index:last_index]:
-                if present>cursor:
-                    minutes=int((present-cursor).total_seconds()/60)
-                    items.append({'start':cursor.isoformat(),'end':present.isoformat(),'minutes':minutes,'bars':minutes,'reason':'No stored bar; review trade activity'})
-                cursor=present+timedelta(minutes=1)
-            if cursor<last:
-                minutes=ceil((last-cursor).total_seconds()/60)
-                final=cursor+timedelta(minutes=minutes)
-                items.append({'start':cursor.isoformat(),'end':final.isoformat(),'minutes':minutes,'bars':minutes,'reason':'No stored bar; review trade activity'})
-    if timeframe=='1m':
-        items=collapse_minute_gaps(items)
-    # Large moves are review signals only: real moves, splits and corrections can trigger them.
-    previous=None
-    for ts,o,h,l,close,volume in observations:
-        if previous and (timeframe=='1d' or ts-previous[0]==timedelta(minutes=1)) and previous[1]>0:
-            change=close/previous[1]-1
-            threshold=.10 if timeframe=='1m' else .20
-            if abs(change)>=threshold:
-                items.append({'start':ts.isoformat(),'end':(ts+timedelta(minutes=1)).isoformat() if timeframe=='1m' else ts.isoformat(),
-                              'minutes':1 if timeframe=='1m' else 0,'bars':1,
-                              'reason':f'Large close-to-close move ({change:+.1%}); review corporate actions and source'})
-        previous=(ts,close)
-    items.sort(key=lambda x:x['start'],reverse=True)
-    return {'items':items if payload.get('_all') else items[page*25:(page+1)*25],'total':len(items),'page':page,
-            'note':'Scans stored bars within recorded coverage windows and applicable exchange sessions, including extended hours. Isolated single missing minutes are ignored. Longer gaps and large moves need review; they are not proof of bad data. Unattempted windows are not checked. 1m moves of 10% and daily moves of 20% or more are flagged.'}
+        row=c.execute(
+            """SELECT quality_total,gap_total,quality_items,gap_items,note,updated_at FROM quality_checks
+               WHERE instrument_id=%s AND timeframe=%s AND feed=%s AND provider_id=%s AND adjustment=%s""",
+            (payload['id'],payload['timeframe'],payload['feed'],payload['provider'],payload['adjustment']),
+        ).fetchone()
+    if not row:
+        return {'quality_total':0,'gap_total':0,'items':[],'page':page,'note':None}
+    items=row[kind]
+    return {'quality_total':row['quality_total'],'gap_total':row['gap_total'],
+            'items':items[page*25:(page+1)*25],'page':page,'note':row['note'],
+            'updated_at':row['updated_at'].isoformat() if row['updated_at'] else None}
+
+
+IEX_CLOSE_HOUR_ET = 18  # stated assumption (not yet confirmed against Alpaca's own IEX session docs)
+
+
+def feed_status(now=None):
+    """Per-feed open/closed status, so a quiet feed can be labeled rather than left looking stale.
+
+    IEX has no extended-session calendar of its own here; it is treated as
+    active 4am-IEX_CLOSE_HOUR_ET ET on any exchange trading day. SIP reuses
+    ExchangeCalendar.intraday_sessions, which already models the overnight
+    trading windows (pre-market, regular, after-hours, and - from the
+    2026-12-07 cutover - the overnight session); outside all of those windows
+    (e.g. the gap between after-hours close and the next overnight open) SIP
+    has nothing to report either.
+    """
+    now = now or datetime.now(UTC)
+    zone = ZoneInfo('America/New_York')
+    local = now.astimezone(zone)
+    cal = ExchangeCalendar()
+    session = cal.bounds(local.date())
+    regular_open = bool(session and session.start <= now < session.end)
+    iex_active = bool(cal.bounds(local.date())) and time(4) <= local.time() < time(IEX_CLOSE_HOUR_ET)
+    windows = cal.intraday_sessions(local.date() - timedelta(days=1), local.date())
+    sip_active = any(w.start <= now < w.end for w in windows)
+    return {'regular_open': regular_open,
+            'label': 'Regular session open' if regular_open else 'Outside regular market hours',
+            'iex_active': iex_active, 'iex_label': None if iex_active else 'IEX closed',
+            'sip_active': sip_active, 'sip_label': None if sip_active else 'Market closed'}
 
 
 def market_status():
-    now=datetime.now(UTC)
-    day=now.astimezone(ZoneInfo('America/New_York')).date()
-    session=ExchangeCalendar().for_exchange('XNYS').bounds(day)
-    return {'regular_open':bool(session and session.start <= now < session.end),
-            'label':'Regular session open' if session and session.start <= now < session.end else 'Outside regular market hours'}
+    return feed_status()
+
+
+def next_scheduled_runs(now=None):
+    """Next fire time for each named scheduler slot, mirroring workers.scheduler.tick's own cadence."""
+    from atsdata.workers.scheduler import EOD_HOUR_ET
+    now = now or datetime.now(UTC)
+    hourly = (now.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)).isoformat()
+    daily_utc = (now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)).isoformat()
+    zone = ZoneInfo('America/New_York')
+    cal = ExchangeCalendar()
+    local = now.astimezone(zone)
+    anchor = local.replace(hour=EOD_HOUR_ET, minute=30, second=0, microsecond=0)
+    probe = local.date() if local < anchor else local.date() + timedelta(days=1)
+    eod_next = None
+    for _ in range(14):
+        if cal.bounds(probe):
+            eod_next = datetime.combine(probe, anchor.time(), zone).astimezone(UTC).isoformat()
+            break
+        probe += timedelta(days=1)
+    return {'news': hourly, 'sip_recovery': hourly, 'daily': daily_utc, 'reference': daily_utc,
+            'close': eod_next, 'quality_check': eod_next}
 
 
 def latest_market():
-    """Read snapshots already saved by ATS, without subscribing or making provider calls."""
+    """Read snapshots already saved by ATS, and renew a live IEX lease for the
+    instruments shown.
+
+    Always reports one IEX row and one SIP row per instrument: IEX is the
+    single-exchange, low-latency feed shown to gauge real-time pipeline
+    latency, while the consolidated SIP feed (15 minutes delayed) is
+    authoritative. Missing data on either feed shows as Unknown rather than
+    omitting the row.
+
+    Unlike every other call in this file, this one does take out a provider
+    subscription: it renews the same renewable 5-minute live lease a live
+    chart would use, so the gateway actually streams trades and quotes for
+    these instruments while this tab keeps polling. The lease is released by
+    its own expiry a few minutes after polling stops; it is capped by the
+    configured 30 instrument/channel stream-slot limit, shared with any other
+    live consumer.
+    """
     import duckdb
+    from atsdata.stores.postgres.live import LiveState
+    FEEDS = ('IEX', 'SIP')
     with connect() as c:
         c.execute('SET TRANSACTION READ ONLY')
         instruments=c.execute('SELECT instrument_id,ticker,name FROM instruments ORDER BY ticker,instrument_id').fetchall()
@@ -273,6 +251,10 @@ def latest_market():
         files=c.execute("""SELECT instrument_id,timeframe,feed,path,min_ts,max_ts FROM bar_files
             WHERE superseded_by IS NULL AND timeframe IN ('1m','1d') AND feed IN ('SIP','IEX')
             ORDER BY max_ts DESC""").fetchall()
+    try:
+        subscription=LiveState().subscribe('ats_dashboard',instruments,['trades','quotes'],limit=30)
+    except Exception as exc:
+        subscription={'status':'SUBSCRIBE_FAILED','error':type(exc).__name__}
     grouped={}
     for f in files:
         grouped.setdefault((f['instrument_id'],f['timeframe'],f['feed']),[]).append(f)
@@ -282,11 +264,7 @@ def latest_market():
     with duckdb.connect() as db:
         for instrument in instruments:
             sid=instrument['instrument_id']; q=quote_by_id.get(sid)
-            feeds={key[2] for key in grouped if key[0]==sid and key[1]=='1m'}
-            feeds.update(key[1] for key in stream_by_key if key[0]==sid)
-            if q and q['payload'].get('feed') in ('IEX','SIP'): feeds.add(q['payload']['feed'])
-            if not feeds: feeds={'UNKNOWN'}
-            for feed in sorted(feeds):
+            for feed in FEEDS:
                 candidates=grouped.get((sid,'1m',feed),[])
                 bar=None; reference=None
                 if candidates:
@@ -312,18 +290,97 @@ def latest_market():
                           WHERE feed='SIP' AND session_date<? ORDER BY session_date DESC,
                           (source_kind='HISTORICAL') DESC,revision DESC,ingested_at DESC LIMIT 1""",(eligible,day)).to_arrow_table()
                         found=table.to_pylist(); reference=found[0] if found else None
-                quote=q if q and q['payload'].get('feed')==feed else None
+                quote=q if feed=='IEX' and q and q['payload'].get('feed')=='IEX' else None
                 output.append({'id':sid,'ticker':instrument['ticker'],'name':instrument['name'],
                     'feed':feed,'bar':bar,'previous_close':reference,
                     'quote':quote['payload'] if quote else None,
                     'quote_received':quote['updated_at'] if quote else None})
-    return {'rows':output,'as_of':datetime.now(UTC)}
+    return {'rows':output,'as_of':datetime.now(UTC),'subscription':subscription,'feed_status':feed_status()}
+
+
+def chart_bars(payload):
+    """Read stored bars for one instrument for the Chart tab, SIP and IEX together.
+
+    Read-only against stored data; for timeframe='1m' it also renews the same
+    kind of live IEX lease latest_market() takes out, scoped to just this one
+    instrument, so the chart can show live NBBO alongside stored bars. Once a
+    SIP bar exists for a minute it is authoritative and the IEX bar for that
+    same minute is dropped from the output; expected-but-missing minutes
+    (within the instrument's trading sessions) are reported as gaps so the
+    chart can render a visible blank stretch instead of silently compressing.
+    """
+    import duckdb
+    from atsdata.providers.calendar import ExchangeCalendar
+    from atsdata.stores.postgres.live import LiveState
+    sid=payload['id']; timeframe=payload.get('timeframe','1m')
+    if timeframe not in ('1m','1d'):
+        raise ValueError('Unsupported timeframe')
+    start=datetime.fromisoformat(payload['from']); end=datetime.fromisoformat(payload['to'])
+    feeds=('SIP',) if timeframe=='1d' else ('SIP','IEX')
+    with connect() as c:
+        c.execute('SET TRANSACTION READ ONLY')
+        instrument=c.execute("SELECT instrument_id,ticker,name,record->>'primary_exchange' AS exchange FROM instruments WHERE instrument_id=%s",(sid,)).fetchone()
+        if not instrument:
+            raise ValueError('Instrument not found')
+        files=c.execute("""SELECT feed,path FROM bar_files WHERE instrument_id=%s AND timeframe=%s
+            AND feed=ANY(%s) AND superseded_by IS NULL AND min_ts<%s AND max_ts>=%s""",
+            (sid,timeframe,list(feeds),end,start)).fetchall()
+        quote=None
+        if timeframe=='1m':
+            quote=c.execute('SELECT payload,updated_at FROM live_quotes WHERE instrument_id=%s',(sid,)).fetchone()
+    by_feed={}
+    for f in files:
+        by_feed.setdefault(f['feed'],[]).append(f['path'])
+    bars={}
+    with duckdb.connect() as db:
+        for feed in feeds:
+            paths=by_feed.get(feed)
+            if not paths:
+                bars[feed]=[]; continue
+            table=db.execute("""SELECT ts,open,high,low,close,volume,trade_count,ingested_at FROM (
+                SELECT *,row_number() OVER (PARTITION BY ts ORDER BY
+                  (source_kind='HISTORICAL') DESC,revision DESC,ingested_at DESC) AS rn
+                FROM read_parquet(?,hive_partitioning=false,union_by_name=true)
+                WHERE feed=? AND ts>=? AND ts<?) WHERE rn=1 ORDER BY ts""",
+                [paths,feed,start,end]).to_arrow_table()
+            bars[feed]=table.to_pylist()
+    sip_ts={b['ts'] for b in bars.get('SIP',[])}
+    iex=[b for b in bars.get('IEX',[]) if b['ts'] not in sip_ts] if timeframe=='1m' else []
+    missing=[]
+    exchange=instrument['exchange']
+    if exchange and exchange!='UNKNOWN':
+        cal=ExchangeCalendar().for_exchange(exchange)
+        sessions=(cal.intraday_sessions(start.date(),end.date()) if timeframe=='1m'
+                  else cal.sessions(start.date(),end.date()))
+        present=sip_ts|{b['ts'] for b in bars.get('IEX',[])} if timeframe=='1m' else sip_ts
+        for session in sessions:
+            first=max(start,session.start); last=min(end,session.end)
+            if first>=last: continue
+            if timeframe=='1d':
+                if session.start not in present:
+                    missing.append({'start':session.start.isoformat(),'end':session.end.isoformat()})
+                continue
+            cursor=first.replace(second=0,microsecond=0)
+            if cursor<first: cursor+=timedelta(minutes=1)
+            while cursor<last:
+                if cursor not in present:
+                    missing.append({'start':cursor.isoformat(),'end':(cursor+timedelta(minutes=1)).isoformat()})
+                cursor+=timedelta(minutes=1)
+    try:
+        subscription=LiveState().subscribe('ats_dashboard',[instrument],['trades','quotes'],limit=30) if timeframe=='1m' else None
+    except Exception as exc:
+        subscription={'status':'SUBSCRIBE_FAILED','error':type(exc).__name__}
+    return {'ticker':instrument['ticker'],'name':instrument['name'],'exchange':exchange,
+        'sip':bars.get('SIP',[]),'iex':iex,'gaps':missing,
+        'quote':quote['payload'] if quote else None,
+        'quote_received':quote['updated_at'] if quote else None,
+        'subscription':subscription,'as_of':datetime.now(UTC)}
 
 
 def main():
     try:
         op=sys.argv[1]; payload=json.load(sys.stdin)
-        result=assets() if op=='assets' else preview(payload['asset']) if op=='preview' else add(payload['preview']) if op=='add' else gaps(payload) if op=='gaps' else market_status() if op=='market' else latest_market() if op=='latest_market' else None
+        result=assets() if op=='assets' else preview(payload['asset']) if op=='preview' else add(payload['preview']) if op=='add' else gaps(payload) if op=='gaps' else quality_detail(payload) if op=='quality_detail' else market_status() if op=='market' else latest_market() if op=='latest_market' else chart_bars(payload) if op=='chart_bars' else next_scheduled_runs() if op=='next_scheduled_runs' else None
         if result is None: raise ValueError('INVALID_OPERATION')
         print(json.dumps({'ok':True,'data':result},default=str))
     except Exception as exc:

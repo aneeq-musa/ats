@@ -1,7 +1,11 @@
 import time
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 from atsdata.runtime import create_service
 from atsdata.stores.postgres.db import connect
+
+EOD_HOUR_ET = 20  # equities/ETF EOD maintenance anchor, 8-9pm ET, after the overnight session's own close.
+# Futures run on CME hours, not this equities calendar; give them their own anchor/slot when added, not this one.
 
 
 def scheduled_instruments():
@@ -26,13 +30,16 @@ def tick(service, now):
         ("reference", day, "refresh_reference"),
         ("sip_recovery", hour, "schedule_sip_recovery"),
     ]
-    closed = [
-        session
-        for session in service.calendar.sessions((now - timedelta(days=14)).date(), now.date())
-        if session.end + timedelta(minutes=20) <= now
-    ]
-    if closed:
-        slots.append(("close", closed[-1].end, "refresh_daily"))
+    local = now.astimezone(ZoneInfo("America/New_York"))
+    anchor = local.replace(hour=EOD_HOUR_ET, minute=30, second=0, microsecond=0)
+    had_session_today = any(
+        session.start.astimezone(ZoneInfo("America/New_York")).date() == local.date()
+        for session in service.calendar.sessions((local - timedelta(days=1)).date(), local.date())
+    )
+    if had_session_today and local >= anchor:
+        slot = anchor.astimezone(UTC)
+        slots.append(("close", slot, "refresh_daily"))
+        slots.append(("quality_check", slot, "quality_scan"))
     for name, slot, kind in slots:
         with connect() as c:
             c.execute("SELECT pg_advisory_xact_lock(198505)")
